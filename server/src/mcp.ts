@@ -20,6 +20,7 @@ export async function createServer() {
   const { scrollPage } = await import("./tools/scroll.js");
   const { wait } = await import("./tools/wait.js");
   const { navigateToUrl } = await import("./tools/navigation.js");
+  const { closeTab } = await import("./tools/close-tab.js");
   const { goBack, goForward } = await import("./tools/history.js");
   const { pressKey } = await import("./tools/keyboard.js");
   const { takeSnapshot } = await import("./tools/snapshot.js");
@@ -78,6 +79,19 @@ export async function createServer() {
     navigateToUrl
   );
 
+  // Close tab tool
+  server.tool(
+    "close-tab",
+    "Close a specific browser tab by its tab ID. The tab will be immediately closed and any unsaved data may be lost. Use with caution.",
+    {
+      tabId: z
+        .number()
+        .positive()
+        .describe("The ID of the tab to close. Must be a positive integer."),
+    },
+    closeTab
+  );
+
   // History tools
   server.tool(
     "tab-back",
@@ -115,9 +129,10 @@ export async function createServer() {
   // Snapshot tool
   server.tool(
     "snapshot",
-    "Take a DOM snapshot of a specific tab with interactive elements. Optionally pass tabId.",
+    "Take a DOM snapshot. Default returns raw HTML; set includeInteractive=true to include metadata and interactive elements.",
     {
       tabId: z.number().optional(),
+      includeInteractive: z.boolean().optional().default(false),
     },
     takeSnapshot
   );

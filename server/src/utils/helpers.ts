@@ -29,11 +29,17 @@ export async function postJson(
 }
 
 export function createToolResponse(content: any, isError = false) {
+  // If content is a plain string and not an error, return as-is (no JSON stringify)
+  const text = isError
+    ? String(content)
+    : typeof content === "string"
+    ? content
+    : JSON.stringify(content);
   return {
     content: [
       {
         type: "text",
-        text: isError ? content : JSON.stringify(content),
+        text,
       },
     ],
   };
@@ -56,6 +62,11 @@ function getBridgeServerPort(): number {
     console.error("Failed to read port file:", error);
   }
   return 3000; // Default fallback
+}
+
+// Export a helper to build the base URL for the local bridge server
+export function getBridgeBaseUrl(): string {
+  return `http://localhost:${getBridgeServerPort()}`;
 }
 
 export async function makeExtensionRequest(

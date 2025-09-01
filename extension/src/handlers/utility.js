@@ -158,6 +158,9 @@ export class UtilityHandler {
         return;
       }
 
+      // Mark this tab as active since we're taking a screenshot of it
+      this.markTabAsActive(tabId);
+
       try {
         const options = {
           format: msg.format || "png",
@@ -213,6 +216,9 @@ export class UtilityHandler {
         );
         return;
       }
+
+      // Mark this tab as active since we're requesting console logs from it
+      this.markTabAsActive(tabId);
 
       try {
         // Ensure all arguments are serializable (no undefined values)
@@ -388,13 +394,37 @@ export class UtilityHandler {
       console.log(
         `Console capture: Starting DevTools Protocol capture for tab ${tabId}`
       );
-      console.log(`Console capture: Levels: ${JSON.stringify(levels)}`);
-      console.log(`Console capture: Since: ${since}, Limit: ${limit}`);
 
-      const logs = [];
+      // Check if we already have a debugger attached to this tab
+      const existingLogs = this.getStoredLogs(tabId);
+
+      // If we have recent logs and since filter allows them, return immediately
+      if (
+        existingLogs.length > 0 &&
+        (!since || existingLogs[existingLogs.length - 1].timestamp >= since)
+      ) {
+        console.log(
+          `Console capture: Using ${existingLogs.length} stored logs for tab ${tabId}`
+        );
+        const filteredLogs = this.filterAndLimitLogs(
+          existingLogs,
+          levels,
+          since,
+          limit
+        );
+        resolve({
+          success: true,
+          logs: filteredLogs,
+          totalCaptured: existingLogs.length,
+          captureStartTime: Date.now(),
+          fromCache: true,
+        });
+        return;
+      }
+
       let isAttached = false;
       let eventListener = null;
-      let captureStartTime = Date.now();
+      const captureStartTime = Date.now();
 
       // Function to clean up
       const cleanup = () => {
@@ -408,422 +438,93 @@ export class UtilityHandler {
         }
       };
 
-      // Function to serialize console arguments
-      const serializeArgs = (args) => {
-        return (args || []).map((arg) => {
-          try {
-            if (arg.type === "string") {
-              return arg.value;
-            } else if (arg.type === "number") {
-              return arg.value;
-            } else if (arg.type === "boolean") {
-              return arg.value;
-            } else if (arg.type === "undefined") {
-              return "undefined";
-            } else if (arg.type === "object") {
-              if (arg.subtype === "null") {
-                return "null";
-              } else if (arg.preview) {
-                // Handle object preview
-                if (arg.preview.properties) {
-                  const obj = {};
-                  arg.preview.properties.forEach((prop) => {
-                    obj[prop.name] =
-                      prop.value ||
-                      prop.valuePreview?.description ||
-                      "[Object]";
-                  });
-                  return JSON.stringify(obj);
-                }
-                return arg.preview.description || "[Object]";
-              } else if (arg.description) {
-                return arg.description;
-              } else {
-                return "[Object]";
-              }
-            } else if (arg.description) {
-              return arg.description;
-            } else {
-              return String(arg.value || arg.type);
-            }
-          } catch (e) {
-            return "[Unserializable]";
-          }
-        });
-      };
+      // Check if debugger is already attached
+      chrome.debugger.getTargets((targets) => {
+        const attachedTarget = targets.find(
+          (target) => target.tabId === tabId && target.attached
+        );
 
-      // Attach debugger
-      chrome.debugger.attach({ tabId }, "1.3", () => {
-        if (chrome.runtime.lastError) {
-          console.error(
-            "Console capture: Failed to attach debugger:",
-            chrome.runtime.lastError
+        if (attachedTarget) {
+          console.log(
+            "Console capture: Debugger already attached, reusing connection"
           );
-          reject(
-            new Error(
-              `Failed to attach debugger: ${chrome.runtime.lastError.message}`
-            )
+          this.setupEventListenerForExistingSession(
+            tabId,
+            levels,
+            since,
+            limit,
+            resolve,
+            reject
           );
           return;
         }
 
-        isAttached = true;
-        console.log("Console capture: Debugger attached successfully");
-
-        // Enable Runtime domain to capture console messages
-        chrome.debugger.sendCommand({ tabId }, "Runtime.enable", {}, () => {
+        // Attach new debugger session
+        chrome.debugger.attach({ tabId }, "1.3", () => {
           if (chrome.runtime.lastError) {
-            cleanup();
+            console.error(
+              "Console capture: Failed to attach debugger:",
+              chrome.runtime.lastError
+            );
             reject(
               new Error(
-                `Failed to enable Runtime: ${chrome.runtime.lastError.message}`
+                `Failed to attach debugger: ${chrome.runtime.lastError.message}`
               )
             );
             return;
           }
 
-          console.log("Console capture: Runtime domain enabled");
+          isAttached = true;
+          console.log("Console capture: Debugger attached successfully");
 
-          // Enable Log domain to capture console.* calls
-          chrome.debugger.sendCommand({ tabId }, "Log.enable", {}, () => {
+          // Enable Runtime domain for console messages and exceptions
+          chrome.debugger.sendCommand({ tabId }, "Runtime.enable", {}, () => {
             if (chrome.runtime.lastError) {
-              console.warn(
-                "Console capture: Log domain not available:",
-                chrome.runtime.lastError
+              cleanup();
+              reject(
+                new Error(
+                  `Failed to enable Runtime: ${chrome.runtime.lastError.message}`
+                )
               );
-            } else {
-              console.log("Console capture: Log domain enabled");
+              return;
             }
 
-            // Enable Page domain for page reload functionality
-            chrome.debugger.sendCommand({ tabId }, "Page.enable", {}, () => {
+            // Enable Log domain for browser-level logs
+            chrome.debugger.sendCommand({ tabId }, "Log.enable", {}, () => {
               if (chrome.runtime.lastError) {
                 console.warn(
-                  "Console capture: Page domain not available:",
+                  "Console capture: Log domain not available:",
                   chrome.runtime.lastError
                 );
-              } else {
-                console.log("Console capture: Page domain enabled");
               }
+
+              // Set up event listener for all console events
+              eventListener = (source, method, params) => {
+                if (source.tabId !== tabId) return;
+                this.handleConsoleEvent(source, method, params);
+              };
+
+              chrome.debugger.onEvent.addListener(eventListener);
+
+              // Start collecting existing logs and wait for new ones
+              setTimeout(() => {
+                const allLogs = this.getStoredLogs(tabId);
+                const filteredLogs = this.filterAndLimitLogs(
+                  allLogs,
+                  levels,
+                  since,
+                  limit
+                );
+
+                cleanup();
+                resolve({
+                  success: true,
+                  logs: filteredLogs,
+                  totalCaptured: allLogs.length,
+                  captureStartTime: captureStartTime,
+                });
+              }, 1000); // Wait 1 second to collect logs
             });
-
-            // Set up event listener for console messages
-            eventListener = (source, method, params) => {
-              if (source.tabId !== tabId) return;
-
-              // Handle Runtime.consoleAPICalled (console.log, etc.)
-              if (method === "Runtime.consoleAPICalled") {
-                const logLevel = params.type;
-
-                if (levels.includes(logLevel)) {
-                  const timestamp = params.timestamp
-                    ? params.timestamp * 1000
-                    : Date.now();
-                  if (!since || timestamp >= since) {
-                    const serializedArgs = serializeArgs(params.args);
-
-                    const logEntry = {
-                      level: logLevel,
-                      timestamp: timestamp,
-                      args: serializedArgs,
-                      url: params.executionContextId
-                        ? "page-context"
-                        : "unknown",
-                      userAgent: navigator.userAgent,
-                      stackTrace: params.stackTrace
-                        ? params.stackTrace.callFrames
-                        : null,
-                    };
-
-                    logs.push(logEntry);
-                    console.log(
-                      "Console capture: Captured console API call:",
-                      logEntry
-                    );
-                  }
-                }
-              }
-
-              // Handle Log.entryAdded (console messages from Log domain)
-              else if (method === "Log.entryAdded") {
-                const entry = params.entry;
-                const logLevel = entry.level || "log";
-
-                if (levels.includes(logLevel)) {
-                  const timestamp = entry.timestamp
-                    ? entry.timestamp * 1000
-                    : Date.now();
-                  if (!since || timestamp >= since) {
-                    const logEntry = {
-                      level: logLevel,
-                      timestamp: timestamp,
-                      args: [
-                        entry.text || entry.message || "Unknown log message",
-                      ],
-                      url: entry.url || "page-context",
-                      userAgent: navigator.userAgent,
-                      source: entry.source || "console",
-                      lineNumber: entry.lineNumber,
-                    };
-
-                    logs.push(logEntry);
-                    console.log(
-                      "Console capture: Captured log entry:",
-                      logEntry
-                    );
-                  }
-                }
-              }
-
-              // Handle Runtime.exceptionThrown
-              else if (method === "Runtime.exceptionThrown") {
-                if (levels.includes("error")) {
-                  const timestamp = params.timestamp
-                    ? params.timestamp * 1000
-                    : Date.now();
-                  if (!since || timestamp >= since) {
-                    const exception = params.exceptionDetails;
-                    const logEntry = {
-                      level: "error",
-                      timestamp: timestamp,
-                      args: [
-                        exception.exception?.description ||
-                          exception.text ||
-                          "Runtime Exception",
-                        exception.url
-                          ? `at ${exception.url}:${exception.lineNumber}:${exception.columnNumber}`
-                          : "",
-                      ].filter(Boolean),
-                      url: exception.url || "runtime-exception",
-                      userAgent: navigator.userAgent,
-                      stackTrace: exception.stackTrace
-                        ? exception.stackTrace.callFrames
-                        : null,
-                    };
-
-                    logs.push(logEntry);
-                    console.log(
-                      "Console capture: Captured runtime exception:",
-                      logEntry
-                    );
-                  }
-                }
-              }
-            };
-
-            // Add event listener
-            chrome.debugger.onEvent.addListener(eventListener);
-
-            // Try to trigger real website activity that generates actual console logs
-            chrome.debugger.sendCommand(
-              { tabId },
-              "Runtime.evaluate",
-              {
-                expression: `
-                // Try to trigger real website activity and capture actual logs
-                (function() {
-                  console.log("🔍 DevTools Protocol: Starting real log capture");
-                  
-                  // For LeetCode specifically, try to trigger the actual errors we saw
-                  if (window.location.href.includes('leetcode')) {
-                    // Try to trigger worker errors by accessing worker-related objects
-                    try {
-                      if (typeof Worker !== 'undefined') {
-                        // Don't create actual worker, just access related objects that might trigger logs
-                        console.log("🔧 Worker constructor available");
-                        
-                        // Try to access objects that might trigger the "worker error Event undefined undefined"
-                        if (window.webpackChunkName || window.__webpack_require__) {
-                          // Access webpack objects that might trigger logs
-                          console.log("📦 Webpack environment detected");
-                        }
-                      }
-                    } catch (e) {
-                      console.error("🚨 Worker access error:", e.message);
-                    }
-                    
-                    // Try to trigger network-related errors
-                    try {
-                      // Check for failed resources and try to reload them (which might generate new errors)
-                      if (window.performance && window.performance.getEntries) {
-                        const entries = window.performance.getEntries();
-                        const failedEntries = entries.filter(entry => {
-                          // Look for resources that failed to load
-                          return entry.name && (
-                            entry.name.includes('gio.js') || 
-                            entry.name.includes('new-libs') ||
-                            entry.transferSize === 0
-                          );
-                        });
-                        
-                        if (failedEntries.length > 0) {
-                          console.error("🚨 Found failed network resources:", failedEntries.length);
-                          failedEntries.forEach(entry => {
-                            console.error("❌ Failed resource:", entry.name);
-                          });
-                        }
-                      }
-                    } catch (e) {
-                      console.error("🔥 Network check error:", e.message);
-                    }
-                    
-                    // Try to access objects that might trigger promise rejections
-                    try {
-                      // Create a promise that will be rejected to trigger "Uncaught (in promise)" error
-                      setTimeout(() => {
-                        Promise.reject(new Error("Test promise rejection")).catch(() => {
-                          // Catch it to prevent actual uncaught promise, but still might trigger logs
-                        });
-                      }, 100);
-                      
-                      // Try to access fetch or other async operations that might fail
-                      if (typeof fetch !== 'undefined') {
-                        // Try to fetch a resource that might fail (but don't actually make the request)
-                        console.log("🌐 Fetch API available for potential network operations");
-                      }
-                    } catch (e) {
-                      console.error("🔥 Promise/Fetch error:", e.message);
-                    }
-                  }
-                  
-                  // Try to trigger some common JavaScript errors that websites often have
-                  setTimeout(() => {
-                    try {
-                      // Access potentially undefined objects (common source of errors)
-                      if (window.someUndefinedObject && window.someUndefinedObject.someMethod) {
-                        window.someUndefinedObject.someMethod();
-                      }
-                    } catch (e) {
-                      console.error("🚨 Undefined object access:", e.message);
-                    }
-                  }, 150);
-                  
-                  setTimeout(() => {
-                    try {
-                      // Try to trigger a type error
-                      const nullObj = null;
-                      // This would normally throw, but we'll catch it
-                      if (nullObj && nullObj.property) {
-                        console.log("This won't execute");
-                      }
-                    } catch (e) {
-                      console.error("🚨 Type error:", e.message);
-                    }
-                  }, 250);
-                  
-                  // Try to reload the page slightly to trigger fresh logs
-                  setTimeout(() => {
-                    console.log("🔄 Attempting to trigger page refresh activity");
-                    // Don't actually reload, but trigger events that might cause logs
-                    if (window.dispatchEvent && window.Event) {
-                      try {
-                        window.dispatchEvent(new Event('resize'));
-                        console.log("📐 Triggered resize event");
-                      } catch (e) {
-                        console.error("🚨 Event dispatch error:", e.message);
-                      }
-                    }
-                  }, 350);
-                  
-                  return {
-                    timestamp: Date.now(),
-                    url: window.location.href,
-                    title: document.title,
-                    readyState: document.readyState,
-                    userAgent: navigator.userAgent
-                  };
-                })();
-              `,
-                returnByValue: true,
-              },
-              (result) => {
-                if (result && result.result && result.result.value) {
-                  console.log(
-                    "Console capture: Page info:",
-                    result.result.value
-                  );
-                }
-
-                // Wait for console activity and delayed logs, then try page refresh if no real logs
-                setTimeout(() => {
-                  // Check if we only got test logs (our injected ones)
-                  const realLogs = logs.filter(
-                    (log) =>
-                      !log.args.some(
-                        (arg) =>
-                          typeof arg === "string" &&
-                          (arg.includes("DevTools Protocol:") ||
-                            arg.includes("🔍") ||
-                            arg.includes("📊") ||
-                            arg.includes("⚠️") ||
-                            arg.includes("❌") ||
-                            arg.includes("⏰") ||
-                            arg.includes("🔥"))
-                      )
-                  );
-
-                  console.log(
-                    `Console capture: Found ${realLogs.length} real logs out of ${logs.length} total`
-                  );
-
-                  // If we don't have real logs, try refreshing the page to capture fresh logs
-                  if (realLogs.length === 0 && logs.length > 0) {
-                    console.log(
-                      "Console capture: No real logs found, attempting page refresh to capture fresh logs"
-                    );
-
-                    // Refresh the page and continue monitoring
-                    chrome.debugger.sendCommand(
-                      { tabId },
-                      "Page.reload",
-                      { ignoreCache: false },
-                      () => {
-                        if (chrome.runtime.lastError) {
-                          console.log(
-                            "Console capture: Page reload failed:",
-                            chrome.runtime.lastError
-                          );
-                          // Return what we have
-                          finalizeLogs();
-                        } else {
-                          console.log(
-                            "Console capture: Page reloaded, monitoring for fresh logs..."
-                          );
-
-                          // Wait for page reload and new logs
-                          setTimeout(() => {
-                            finalizeLogs();
-                          }, 3000); // Wait 3 more seconds after reload
-                        }
-                      }
-                    );
-                  } else {
-                    finalizeLogs();
-                  }
-
-                  function finalizeLogs() {
-                    cleanup();
-
-                    // Apply limit if specified
-                    let filteredLogs = logs;
-                    if (limit && limit > 0) {
-                      filteredLogs = logs.slice(-limit);
-                    }
-
-                    console.log(
-                      `Console capture: Final result - ${filteredLogs.length} logs captured out of ${logs.length} total`
-                    );
-
-                    resolve({
-                      success: true,
-                      logs: filteredLogs,
-                      totalCaptured: logs.length,
-                      captureStartTime: captureStartTime,
-                    });
-                  }
-                }, 2000); // Wait 2 seconds for delayed logs
-              }
-            );
           });
         });
       });
@@ -831,8 +532,279 @@ export class UtilityHandler {
       // Cleanup on timeout
       setTimeout(() => {
         cleanup();
-        reject(new Error("Console capture timeout - DevTools Protocol"));
-      }, 8000); // 8 second timeout
+        const logs = this.getStoredLogs(tabId);
+        const filteredLogs = this.filterAndLimitLogs(
+          logs,
+          levels,
+          since,
+          limit
+        );
+        resolve({
+          success: true,
+          logs: filteredLogs,
+          totalCaptured: logs.length,
+          captureStartTime: captureStartTime,
+          timeout: true,
+        });
+      }, 5000); // 5 second timeout
+    });
+  }
+
+  // Global storage for console logs per tab
+  tabLogs = {};
+
+  // Track which tabs are actively being monitored by mcpX tools
+  activeMcpTabs = new Set();
+
+  // Track which tabs have debugger attached
+  debuggerAttachedTabs = new Set();
+
+  // Initialize console monitoring for a tab ONLY when needed by mcpX tools
+  initializeConsoleMonitoring(tabId) {
+    if (!this.tabLogs[tabId]) {
+      this.tabLogs[tabId] = [];
+    }
+
+    // Only attach if not already attached
+    if (this.debuggerAttachedTabs.has(tabId)) {
+      console.log(`Console monitor: Already attached to tab ${tabId}`);
+      return;
+    }
+
+    // Check if debugger is already attached
+    chrome.debugger.getTargets((targets) => {
+      const attachedTarget = targets.find(
+        (target) => target.tabId === tabId && target.attached
+      );
+
+      if (!attachedTarget) {
+        chrome.debugger.attach({ tabId }, "1.3", () => {
+          if (chrome.runtime.lastError) {
+            console.log(
+              `Console monitor: Could not attach to tab ${tabId}:`,
+              chrome.runtime.lastError.message
+            );
+            return;
+          }
+
+          chrome.debugger.sendCommand({ tabId }, "Runtime.enable");
+          chrome.debugger.sendCommand({ tabId }, "Log.enable");
+
+          this.debuggerAttachedTabs.add(tabId);
+          console.log(`Console monitor: Initialized for mcpX tab ${tabId}`);
+        });
+      } else {
+        this.debuggerAttachedTabs.add(tabId);
+      }
+    });
+  }
+
+  // Mark a tab as being used by mcpX tools
+  markTabAsActive(tabId) {
+    this.activeMcpTabs.add(tabId);
+    // Initialize console monitoring for this tab since it's now being used by mcpX
+    this.initializeConsoleMonitoring(tabId);
+  }
+
+  // Check if a tab is being used by mcpX tools
+  isTabActive(tabId) {
+    return this.activeMcpTabs.has(tabId);
+  }
+
+  // Handle console events from Chrome DevTools Protocol
+  handleConsoleEvent(source, method, params) {
+    const tabId = source.tabId;
+
+    // Only process events from tabs that are actively being used by mcpX
+    if (!this.isTabActive(tabId)) {
+      return;
+    }
+
+    if (!this.tabLogs[tabId]) {
+      this.tabLogs[tabId] = [];
+    }
+
+    let logEntry = null;
+
+    switch (method) {
+      case "Runtime.consoleAPICalled":
+        logEntry = {
+          level: params.type,
+          timestamp: params.timestamp
+            ? Math.floor(params.timestamp * 1000)
+            : Date.now(),
+          args: this.serializeConsoleArgs(params.args),
+          url: "page-context",
+          stackTrace: params.stackTrace ? params.stackTrace.callFrames : null,
+          source: "console-api",
+        };
+        break;
+
+      case "Log.entryAdded":
+        const entry = params.entry;
+        logEntry = {
+          level: entry.level || "log",
+          timestamp: entry.timestamp
+            ? Math.floor(entry.timestamp * 1000)
+            : Date.now(),
+          args: [entry.text || entry.message || "Unknown log message"],
+          url: entry.url || "page-context",
+          source: entry.source || "console",
+          lineNumber: entry.lineNumber,
+        };
+        break;
+
+      case "Runtime.exceptionThrown":
+        const exception = params.exceptionDetails;
+        logEntry = {
+          level: "error",
+          timestamp: params.timestamp
+            ? Math.floor(params.timestamp * 1000)
+            : Date.now(),
+          args: [
+            exception.exception?.description ||
+              exception.text ||
+              "Runtime Exception",
+            exception.url
+              ? `at ${exception.url}:${exception.lineNumber}:${exception.columnNumber}`
+              : "",
+          ].filter(Boolean),
+          url: exception.url || "runtime-exception",
+          stackTrace: exception.stackTrace
+            ? exception.stackTrace.callFrames
+            : null,
+          source: "runtime-exception",
+        };
+        break;
+
+      case "Runtime.exceptionRevoked":
+        // Handle when exceptions are caught/resolved
+        break;
+    }
+
+    if (logEntry) {
+      this.tabLogs[tabId].push(logEntry);
+
+      // Keep only last 1000 logs per tab to prevent memory issues
+      if (this.tabLogs[tabId].length > 1000) {
+        this.tabLogs[tabId] = this.tabLogs[tabId].slice(-500);
+      }
+    }
+  }
+
+  // Serialize console arguments for storage
+  serializeConsoleArgs(args) {
+    return (args || []).map((arg) => {
+      try {
+        switch (arg.type) {
+          case "string":
+          case "number":
+          case "boolean":
+            return arg.value;
+          case "undefined":
+            return "undefined";
+          case "object":
+            if (arg.subtype === "null") {
+              return null;
+            } else if (arg.preview) {
+              if (arg.preview.properties) {
+                const obj = {};
+                arg.preview.properties.forEach((prop) => {
+                  obj[prop.name] =
+                    prop.value || prop.valuePreview?.description || "[Object]";
+                });
+                return obj;
+              }
+              return arg.preview.description || "[Object]";
+            } else if (arg.description) {
+              return arg.description;
+            }
+            return "[Object]";
+          case "function":
+            return arg.description || "[Function]";
+          case "symbol":
+            return arg.description || "[Symbol]";
+          default:
+            return arg.description || String(arg.value || arg.type);
+        }
+      } catch (e) {
+        return "[Unserializable]";
+      }
+    });
+  }
+
+  // Get stored logs for a tab
+  getStoredLogs(tabId) {
+    return this.tabLogs[tabId] || [];
+  }
+
+  // Filter and limit logs based on criteria
+  filterAndLimitLogs(logs, levels, since, limit) {
+    let filteredLogs = logs;
+
+    // Filter by levels
+    if (levels && levels.length > 0) {
+      filteredLogs = filteredLogs.filter((log) => levels.includes(log.level));
+    }
+
+    // Filter by timestamp
+    if (since) {
+      filteredLogs = filteredLogs.filter((log) => log.timestamp >= since);
+    }
+
+    // Apply limit (get most recent logs)
+    if (limit && limit > 0) {
+      filteredLogs = filteredLogs.slice(-limit);
+    }
+
+    return filteredLogs;
+  }
+
+  // Setup event listener for existing debugger session
+  setupEventListenerForExistingSession(
+    tabId,
+    levels,
+    since,
+    limit,
+    resolve,
+    reject
+  ) {
+    const existingLogs = this.getStoredLogs(tabId);
+    const filteredLogs = this.filterAndLimitLogs(
+      existingLogs,
+      levels,
+      since,
+      limit
+    );
+
+    // Wait a moment for any new logs, then return
+    setTimeout(() => {
+      const updatedLogs = this.getStoredLogs(tabId);
+      const finalFilteredLogs = this.filterAndLimitLogs(
+        updatedLogs,
+        levels,
+        since,
+        limit
+      );
+
+      resolve({
+        success: true,
+        logs: finalFilteredLogs,
+        totalCaptured: updatedLogs.length,
+        captureStartTime: Date.now(),
+        reuseSession: true,
+      });
+    }, 500);
+  }
+
+  // Clean up logs for a tab (called when tab is closed or no longer needed)
+  cleanupTabLogs(tabId) {
+    delete this.tabLogs[tabId];
+    this.activeMcpTabs.delete(tabId);
+    this.debuggerAttachedTabs.delete(tabId);
+
+    chrome.debugger.detach({ tabId }, () => {
+      console.log(`Console monitor: Cleaned up tab ${tabId}`);
     });
   }
 }

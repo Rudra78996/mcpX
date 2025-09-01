@@ -1,5 +1,6 @@
 // Navigation tools
 export { navigationToolDef } from "./navigation.js";
+export { closeTabToolDef } from "./close-tab.js";
 
 // History tools
 export { backToolDef, forwardToolDef } from "./history.js";
@@ -30,6 +31,7 @@ export { scrollToolDef } from "./scroll.js";
 
 // Import all tool definitions for the array
 import { navigationToolDef } from "./navigation.js";
+import { closeTabToolDef } from "./close-tab.js";
 import { backToolDef, forwardToolDef } from "./history.js";
 import { waitToolDef } from "./wait.js";
 import { keyPressToolDef } from "./keyboard.js";
@@ -44,6 +46,7 @@ import { scrollToolDef } from "./scroll.js";
 export const allToolDefs = [
   // Navigation
   navigationToolDef,
+  closeTabToolDef,
 
   // History
   backToolDef,

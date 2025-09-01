@@ -59,5 +59,26 @@ export function createNavigationHandlers(
         );
       },
     },
+    {
+      path: "/close-tab",
+      method: "POST",
+      handler: (req: Request, res: Response) => {
+        const extensionSocket = getExtensionSocket();
+        if (!ensureExtension(extensionSocket, res)) return;
+
+        const { tabId } = req.body || {};
+        if (!tabId || typeof tabId !== "number" || tabId <= 0) {
+          return res.status(400).json({ error: "Invalid or missing tabId" });
+        }
+
+        makeRequest(
+          extensionSocket!,
+          "close-tab",
+          { tabId },
+          "close-tab-result",
+          res
+        );
+      },
+    },
   ];
 }

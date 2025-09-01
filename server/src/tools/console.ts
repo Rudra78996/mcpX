@@ -6,20 +6,20 @@ export const consoleLogsToolSchema = {
     .number()
     .optional()
     .describe(
-      "Tab ID to get console logs from. If not provided, uses the active tab."
+      "Tab ID to get console logs from. If not provided, uses the active tab. Console monitoring starts automatically for all tabs."
     ),
   levels: z
     .array(z.enum(["log", "info", "warn", "error", "debug"]))
     .optional()
     .default(["log", "info", "warn", "error"])
     .describe(
-      "Array of log levels to include. Defaults to ['log', 'info', 'warn', 'error']."
+      "Array of log levels to include. Defaults to ['log', 'info', 'warn', 'error']. Uses Chrome DevTools Protocol to capture all levels reliably."
     ),
   since: z
     .number()
     .optional()
     .describe(
-      "Timestamp (in milliseconds) to filter logs from. Only logs after this time will be returned."
+      "Timestamp (in milliseconds) to filter logs from. Only logs after this time will be returned. Logs are continuously captured from page start."
     ),
   limit: z
     .number()
@@ -27,7 +27,9 @@ export const consoleLogsToolSchema = {
     .max(1000)
     .optional()
     .default(100)
-    .describe("Maximum number of logs to return. Defaults to 100, max 1000."),
+    .describe(
+      "Maximum number of logs to return (most recent). Defaults to 100, max 1000."
+    ),
 };
 
 export async function getConsoleLogs({
@@ -52,7 +54,7 @@ export async function getConsoleLogs({
 export const consoleLogsToolDef = {
   name: "console-logs",
   description:
-    "Get console logs from a browser tab. Captures console.log, console.info, console.warn, console.error, console.debug messages, as well as uncaught errors and unhandled promise rejections. Optionally filter by log levels, time range, and limit results.",
+    "Get comprehensive console logs from a browser tab using Chrome DevTools Protocol. Captures ALL console.log, console.info, console.warn, console.error, console.debug messages, JavaScript runtime errors, unhandled promise rejections, and browser-level warnings from the very start of page load - even those that occur before content scripts could inject. This uses the Chrome Debugger API for complete log capture.",
   schema: consoleLogsToolSchema,
   handler: getConsoleLogs,
 };

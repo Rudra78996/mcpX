@@ -1,8 +1,9 @@
 import { sendResponse } from "../utils/connection.js";
 
 export class InteractionHandler {
-  constructor(connectionManager) {
+  constructor(connectionManager, utilityHandler) {
     this.connectionManager = connectionManager;
+    this.utilityHandler = utilityHandler;
   }
 
   async handleClick(msg) {
@@ -21,6 +22,11 @@ export class InteractionHandler {
           }
         );
         return;
+      }
+
+      // Mark this tab as active since we're operating on it
+      if (this.utilityHandler) {
+        this.utilityHandler.markTabAsActive(tabId);
       }
 
       try {
@@ -73,6 +79,11 @@ export class InteractionHandler {
         return;
       }
 
+      // Mark this tab as active since we're operating on it
+      if (this.utilityHandler) {
+        this.utilityHandler.markTabAsActive(tabId);
+      }
+
       try {
         const results = await chrome.scripting.executeScript({
           target: { tabId, allFrames: true },
@@ -123,14 +134,29 @@ export class InteractionHandler {
         return;
       }
 
+      // Mark this tab as active since we're operating on it
+      if (this.utilityHandler) {
+        this.utilityHandler.markTabAsActive(tabId);
+      }
+
       try {
+        console.log("Executing typeTextScript with args:", {
+          text: msg.text,
+          selector: msg.selector,
+          delay: msg.delay || 50,
+          tabId,
+        });
+
         const results = await chrome.scripting.executeScript({
-          target: { tabId, allFrames: true },
+          target: { tabId, allFrames: false },
           args: [msg.text, msg.selector, msg.delay || 50],
           func: this.typeTextScript,
         });
 
+        console.log("Script execution results:", results);
         const result = results[0]?.result;
+        console.log("Script result:", result);
+
         sendResponse(
           this.connectionManager.socket,
           "type-text-result",
@@ -142,6 +168,7 @@ export class InteractionHandler {
           }
         );
       } catch (error) {
+        console.error("Error executing type-text script:", error);
         sendResponse(
           this.connectionManager.socket,
           "type-text-result",
@@ -149,6 +176,7 @@ export class InteractionHandler {
           {
             success: false,
             error: error.message,
+            stack: error.stack,
           }
         );
       }
@@ -173,6 +201,11 @@ export class InteractionHandler {
           }
         );
         return;
+      }
+
+      // Mark this tab as active since we're operating on it
+      if (this.utilityHandler) {
+        this.utilityHandler.markTabAsActive(tabId);
       }
 
       try {
@@ -220,106 +253,148 @@ export class InteractionHandler {
   }
 
   clickElementScript(rawSelector, timeoutMs) {
-    // Utility functions injected into the page
-    function escapeClassToken(token) {
-      return token
-        .replace(/\\\\/g, "\\\\\\\\")
-        .replace(/\//g, "\\/")
-        .replace(/:/g, "\\:");
-    }
+    try {
+      console.log("clickElementScript STARTED with selector:", rawSelector);
 
-    function queryDeep(root, selector) {
-      try {
-        const el = root.querySelector(selector);
-        if (el) return el;
-      } catch {}
-
-      const walker = document.createTreeWalker(
-        root,
-        NodeFilter.SHOW_ELEMENT,
-        null
-      );
-      let node = walker.currentNode;
-      while (node) {
-        const sr = node.shadowRoot;
-        if (sr) {
-          try {
-            const el = sr.querySelector(selector);
-            if (el) return el;
-          } catch {}
-        }
-        node = walker.nextNode();
+      if (!rawSelector) {
+        return {
+          success: false,
+          error: "No selector provided",
+        };
       }
-      return null;
-    }
 
-    function selectByHeuristics(root, sel) {
-      const direct = queryDeep(root, sel);
-      if (direct) return direct;
+      // Try multiple selector strategies
+      let element = null;
 
-      const tokens = sel.trim().split(/\s+/).filter(Boolean);
-      if (tokens.length > 1 && !/[#>\[\.]/.test(sel)) {
-        const classSelector = tokens
-          .map((t) => "." + escapeClassToken(t))
-          .join("");
-        const deep = queryDeep(root, classSelector);
-        if (deep) return deep;
+      // Strategy 1: Direct querySelector
+      try {
+        element = document.querySelector(rawSelector);
+        if (element) {
+          console.log("Element found with querySelector:", element);
+        }
+      } catch (e) {
+        console.log("querySelector failed:", e.message);
+      }
 
-        const all = root.querySelectorAll("*");
-        for (const node of all) {
-          const clsAttr =
-            node.getAttribute && (node.getAttribute("class") || "");
-          const cls = clsAttr.split(/\s+/);
-          if (tokens.every((t) => cls.includes(t))) return node;
-
-          const sr = node.shadowRoot;
-          if (sr) {
-            const deepAll = sr.querySelectorAll("*");
-            for (const sub of deepAll) {
-              const subCls = (sub.getAttribute("class") || "").split(/\s+/);
-              if (tokens.every((t) => subCls.includes(t))) return sub;
+      // Strategy 2: Try with allFrames if not found
+      if (!element) {
+        try {
+          const frames = document.querySelectorAll("iframe");
+          for (const frame of frames) {
+            try {
+              const frameDoc =
+                frame.contentDocument || frame.contentWindow?.document;
+              if (frameDoc) {
+                element = frameDoc.querySelector(rawSelector);
+                if (element) {
+                  console.log("Element found in iframe:", element);
+                  break;
+                }
+              }
+            } catch (e) {
+              // Cross-origin iframe, skip
             }
           }
+        } catch (e) {
+          console.log("iframe search failed:", e.message);
         }
       }
-      return null;
-    }
 
-    function clickElement(el) {
+      // Strategy 3: Try querySelectorAll and get first match
+      if (!element) {
+        try {
+          const elements = document.querySelectorAll(rawSelector);
+          if (elements.length > 0) {
+            element = elements[0];
+            console.log("Element found with querySelectorAll:", element);
+          }
+        } catch (e) {
+          console.log("querySelectorAll failed:", e.message);
+        }
+      }
+
+      if (!element) {
+        console.log("Element not found with any strategy");
+        return {
+          success: false,
+          error: `Element not found: ${rawSelector}`,
+          selector: rawSelector,
+        };
+      }
+
+      console.log("Element found:", element);
+      console.log("Element tag:", element.tagName);
+      console.log("Element type:", element.type);
+
+      // Scroll element into view
       try {
-        el.scrollIntoView({ block: "center", inline: "center" });
-      } catch {}
+        element.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+          inline: "center",
+        });
+      } catch (e) {
+        console.log("scrollIntoView failed:", e.message);
+      }
 
-      const rect = el.getBoundingClientRect();
-      const cx = Math.max(0, Math.floor(rect.left + rect.width / 2));
-      const cy = Math.max(0, Math.floor(rect.top + rect.height / 2));
+      // Get element position for click
+      const rect = element.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
 
-      const opts = {
+      console.log("Element position:", { centerX, centerY, rect });
+
+      // Create mouse events
+      const mouseEventOptions = {
         bubbles: true,
         cancelable: true,
         view: window,
-        clientX: cx,
-        clientY: cy,
+        clientX: centerX,
+        clientY: centerY,
+        button: 0,
       };
 
-      el.dispatchEvent(new MouseEvent("mousedown", opts));
-      el.dispatchEvent(new MouseEvent("mouseup", opts));
-      el.dispatchEvent(new MouseEvent("click", opts));
+      // Dispatch events in sequence
+      element.dispatchEvent(new MouseEvent("mouseenter", mouseEventOptions));
+      element.dispatchEvent(new MouseEvent("mouseover", mouseEventOptions));
+      element.dispatchEvent(new MouseEvent("mousedown", mouseEventOptions));
+      element.dispatchEvent(new MouseEvent("mouseup", mouseEventOptions));
+      element.dispatchEvent(new MouseEvent("click", mouseEventOptions));
 
-      if (el.focus) el.focus();
-      if (el.click) el.click();
-    }
-
-    try {
-      const element = selectByHeuristics(document, rawSelector);
-      if (!element) {
-        return { success: false, error: `Element not found: ${rawSelector}` };
+      // Try focus if element supports it
+      if (typeof element.focus === "function") {
+        try {
+          element.focus();
+        } catch (e) {
+          console.log("focus() failed:", e.message);
+        }
       }
 
-      clickElement(element);
-      return { success: true, selector: rawSelector };
+      // Try native click as backup
+      if (typeof element.click === "function") {
+        try {
+          element.click();
+        } catch (e) {
+          console.log("native click() failed:", e.message);
+        }
+      }
+
+      console.log("Click events dispatched successfully");
+
+      return {
+        success: true,
+        selector: rawSelector,
+        tagName: element.tagName.toLowerCase(),
+        method: "improved-click",
+      };
     } catch (error) {
-      return { success: false, error: error.message };
+      console.error("clickElementScript ERROR:", error);
+      return {
+        success: false,
+        error: error.message,
+        selector: rawSelector,
+        stack: error.stack,
+      };
     }
   }
 
@@ -376,89 +451,56 @@ export class InteractionHandler {
   }
 
   typeTextScript(text, selector, delay) {
-    function queryDeep(root, selector) {
-      try {
-        const el = root.querySelector(selector);
-        if (el) return el;
-      } catch {}
-
-      const walker = document.createTreeWalker(
-        root,
-        NodeFilter.SHOW_ELEMENT,
-        null
-      );
-      let node = walker.currentNode;
-      while (node) {
-        const sr = node.shadowRoot;
-        if (sr) {
-          try {
-            const el = sr.querySelector(selector);
-            if (el) return el;
-          } catch {}
-        }
-        node = walker.nextNode();
-      }
-      return null;
-    }
-
     try {
-      let element;
+      console.log("typeTextScript STARTED with:", { text, selector, delay });
 
+      // Simple test - just try to find the element and return success
+      let element;
       if (selector) {
-        element = queryDeep(document, selector);
+        element = document.querySelector(selector);
         if (!element) {
-          return { success: false, error: `Element not found: ${selector}` };
+          console.log("Element not found with querySelector:", selector);
+          return {
+            success: false,
+            error: `Element not found with selector: ${selector}`,
+            selector: selector,
+          };
         }
       } else {
-        element = document.activeElement || document.body;
+        return {
+          success: false,
+          error: "No selector provided",
+        };
       }
 
+      console.log("Element found:", element);
+      console.log("Element tag:", element.tagName);
+      console.log("Element type:", element.type);
+
+      // Simple test - just set the value without complex logic
       element.focus();
+      element.value = text;
 
-      // Clear existing text if it's an input
-      if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
-        element.value = "";
-        element.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-
-      // Type text character by character
-      for (let i = 0; i < text.length; i++) {
-        const char = text[i];
-
-        element.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: char,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-
-        if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
-          element.value += char;
-          element.dispatchEvent(new Event("input", { bubbles: true }));
-        } else {
-          element.textContent += char;
-        }
-
-        element.dispatchEvent(
-          new KeyboardEvent("keyup", {
-            key: char,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-
-        // Add delay between characters
-        if (delay > 0 && i < text.length - 1) {
-          // Note: We can't use actual delays in injected scripts
-          // This is just for demonstration
-        }
-      }
-
+      // Fire basic events
+      element.dispatchEvent(new Event("input", { bubbles: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
-      return { success: true, text, selector };
+
+      console.log("Value set successfully");
+
+      return {
+        success: true,
+        text: text,
+        selector: selector,
+        tagName: element.tagName.toLowerCase(),
+        method: "simple-test",
+      };
     } catch (error) {
-      return { success: false, error: error.message };
+      console.error("typeTextScript ERROR:", error);
+      return {
+        success: false,
+        error: error.message,
+        stack: error.stack,
+      };
     }
   }
 

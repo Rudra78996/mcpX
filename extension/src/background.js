@@ -7,9 +7,15 @@ import { SnapshotHandler } from "./handlers/snapshot.js";
 class ExtensionManager {
   constructor() {
     this.connectionManager = new ConnectionManager();
-    this.navigationHandler = new NavigationHandler(this.connectionManager);
-    this.interactionHandler = new InteractionHandler(this.connectionManager);
     this.utilityHandler = new UtilityHandler(this.connectionManager);
+    this.navigationHandler = new NavigationHandler(
+      this.connectionManager,
+      this.utilityHandler
+    );
+    this.interactionHandler = new InteractionHandler(
+      this.connectionManager,
+      this.utilityHandler
+    );
     this.snapshotHandler = new SnapshotHandler(this.connectionManager);
 
     this.setupEventListeners();
@@ -31,6 +37,41 @@ class ExtensionManager {
 
       if (message.action === "getStatus") {
         sendResponse({ status: this.connectionManager.getComputedStatus() });
+      }
+    });
+
+    // Set up global console monitoring event listener ONLY for active mcpX tabs
+    chrome.debugger.onEvent.addListener((source, method, params) => {
+      if (source.tabId && this.utilityHandler) {
+        this.utilityHandler.handleConsoleEvent(source, method, params);
+      }
+    });
+
+    // Clean up when tabs are closed
+    chrome.tabs.onRemoved.addListener((tabId) => {
+      if (this.utilityHandler) {
+        this.utilityHandler.cleanupTabLogs(tabId);
+      }
+    });
+
+    // Handle debugger detach events
+    chrome.debugger.onDetach.addListener((source, reason) => {
+      console.log(
+        `Debugger detached from tab ${source.tabId}, reason: ${reason}`
+      );
+      if (source.tabId && this.utilityHandler) {
+        // Remove from tracking when debugger is detached
+        this.utilityHandler.debuggerAttachedTabs.delete(source.tabId);
+
+        // If the tab is still active and detach wasn't due to tab closing, reinitialize
+        if (
+          reason !== "target_closed" &&
+          this.utilityHandler.isTabActive(source.tabId)
+        ) {
+          setTimeout(() => {
+            this.utilityHandler.initializeConsoleMonitoring(source.tabId);
+          }, 1000);
+        }
       }
     });
   }
@@ -55,6 +96,9 @@ class ExtensionManager {
           // Navigation
           case "open-tab":
             await this.navigationHandler.handleOpenTab(msg);
+            break;
+          case "close-tab":
+            await this.navigationHandler.handleCloseTab(msg);
             break;
           case "tab-back":
             await this.navigationHandler.handleTabBack(msg);
@@ -121,6 +165,7 @@ class ExtensionManager {
   // Auto-connect on startup
   initialize() {
     console.log("Extension manager initialized");
+
     // Auto-connect after a short delay
     setTimeout(() => {
       this.connectionManager.connect();

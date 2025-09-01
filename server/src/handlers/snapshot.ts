@@ -13,7 +13,12 @@ export function createSnapshotHandlers(
         const extensionSocket = getExtensionSocket();
         if (!ensureExtension(extensionSocket, res)) return;
 
-        const { url, includeInteractive } = req.body;
+        // Accept tabId (preferred). If not provided, extension will fall back to active tab.
+        // Kept url for backward compatibility but it's ignored by the new logic.
+        const { tabId, includeInteractive } = req.body as {
+          tabId?: number | null;
+          includeInteractive?: boolean;
+        };
         const requestId = Math.random().toString(36).substring(2, 15);
 
         const handleMessage = (message: any) => {
@@ -28,14 +33,14 @@ export function createSnapshotHandlers(
         const timeout = setTimeout(() => {
           extensionSocket!.off("message", handleMessage);
           res.status(504).json({ error: "Snapshot request timed out" });
-        }, 10000);
+        }, 15000);
 
         extensionSocket!.on("message", handleMessage);
         extensionSocket!.send(
           JSON.stringify({
             type: "snapshot",
-            url,
-            includeInteractive: includeInteractive ?? true,
+            tabId: tabId ?? null,
+            includeInteractive: includeInteractive ?? false,
             requestId,
           })
         );

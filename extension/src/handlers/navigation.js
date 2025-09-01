@@ -1,8 +1,9 @@
 import { sendResponse } from "../utils/connection.js";
 
 export class NavigationHandler {
-  constructor(connectionManager) {
+  constructor(connectionManager, utilityHandler) {
     this.connectionManager = connectionManager;
+    this.utilityHandler = utilityHandler;
   }
 
   async handleOpenTab(msg) {
@@ -19,6 +20,11 @@ export class NavigationHandler {
           }
         });
       });
+
+      // Mark this tab as being used by mcpX since we opened it
+      if (tab && tab.id && this.utilityHandler) {
+        this.utilityHandler.markTabAsActive(tab.id);
+      }
 
       sendResponse(
         this.connectionManager.socket,
@@ -59,6 +65,11 @@ export class NavigationHandler {
             }
           );
           return;
+        }
+
+        // Mark this tab as active since we're operating on it
+        if (this.utilityHandler) {
+          this.utilityHandler.markTabAsActive(tabId);
         }
 
         chrome.tabs.goBack(tabId, () => {
@@ -117,6 +128,11 @@ export class NavigationHandler {
           return;
         }
 
+        // Mark this tab as active since we're operating on it
+        if (this.utilityHandler) {
+          this.utilityHandler.markTabAsActive(tabId);
+        }
+
         chrome.tabs.goForward(tabId, () => {
           if (chrome.runtime.lastError) {
             sendResponse(
@@ -145,6 +161,88 @@ export class NavigationHandler {
       sendResponse(
         this.connectionManager.socket,
         "tab-forward-result",
+        msg.requestId,
+        {
+          success: false,
+          error: error.message,
+        }
+      );
+    }
+  }
+
+  async handleCloseTab(msg) {
+    console.log(`Closing tab: ${msg.tabId}`);
+    const tabId = msg.tabId;
+
+    try {
+      // Validate tabId
+      if (!Number.isFinite(tabId) || tabId <= 0) {
+        sendResponse(
+          this.connectionManager.socket,
+          "close-tab-result",
+          msg.requestId,
+          {
+            success: false,
+            error: "Invalid tab ID provided",
+          }
+        );
+        return;
+      }
+
+      // Check if tab exists before attempting to close
+      const tab = await new Promise((resolve) => {
+        chrome.tabs.get(tabId, (tab) => {
+          if (chrome.runtime.lastError) {
+            resolve(null);
+          } else {
+            resolve(tab);
+          }
+        });
+      });
+
+      if (!tab) {
+        sendResponse(
+          this.connectionManager.socket,
+          "close-tab-result",
+          msg.requestId,
+          {
+            success: false,
+            error: `Tab with ID ${tabId} not found`,
+          }
+        );
+        return;
+      }
+
+      // Clean up console monitoring before closing the tab
+      if (this.utilityHandler) {
+        this.utilityHandler.cleanupTabLogs(tabId);
+      }
+
+      // Close the tab
+      await new Promise((resolve, reject) => {
+        chrome.tabs.remove(tabId, () => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve();
+          }
+        });
+      });
+
+      sendResponse(
+        this.connectionManager.socket,
+        "close-tab-result",
+        msg.requestId,
+        {
+          success: true,
+          tabId: tabId,
+          message: `Tab ${tabId} closed successfully`,
+        }
+      );
+    } catch (error) {
+      sendResponse(
+        this.connectionManager.socket,
+        "close-tab-result",
         msg.requestId,
         {
           success: false,
