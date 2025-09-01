@@ -1,23 +1,17 @@
 import { z } from "zod";
 export declare const waitToolSchema: {
-    type: z.ZodEnum<["time", "element", "navigation"]>;
-    value: z.ZodAny;
-    timeout: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
+    value: z.ZodUnion<[z.ZodNumber, z.ZodString]>;
     tabId: z.ZodOptional<z.ZodNumber>;
 };
-export declare function wait({ type, value, timeout, tabId, }: {
-    type: "time" | "element" | "navigation";
-    value: any;
-    timeout?: number;
+export declare function wait({ value, tabId, }: {
+    value: number | string;
     tabId?: number;
 }): Promise<any>;
 export declare const waitToolDef: {
     name: string;
     description: string;
     schema: {
-        type: z.ZodEnum<["time", "element", "navigation"]>;
-        value: z.ZodAny;
-        timeout: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
+        value: z.ZodUnion<[z.ZodNumber, z.ZodString]>;
         tabId: z.ZodOptional<z.ZodNumber>;
     };
     handler: typeof wait;

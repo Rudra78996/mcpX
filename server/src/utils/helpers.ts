@@ -1,4 +1,7 @@
 import { ExtensionRequest, ExtensionResponse } from "../types/index.js";
+import fs from "fs";
+import path from "path";
+import os from "os";
 
 export async function postJson(
   url: string,
@@ -41,13 +44,29 @@ export function createErrorResponse(message: string, error?: any): any {
   return createToolResponse(`Error: ${errorMessage}`, true);
 }
 
+// Function to get the bridge server port
+function getBridgeServerPort(): number {
+  try {
+    const portFilePath = path.join(os.tmpdir(), "mcpx", "server-port.json");
+    if (fs.existsSync(portFilePath)) {
+      const portInfo = JSON.parse(fs.readFileSync(portFilePath, "utf8"));
+      return portInfo.port || 3000;
+    }
+  } catch (error) {
+    console.error("Failed to read port file:", error);
+  }
+  return 3000; // Default fallback
+}
+
 export async function makeExtensionRequest(
   endpoint: string,
   payload: any,
-  baseUrl = "http://localhost:3000"
+  baseUrl?: string
 ): Promise<any> {
   try {
-    const data = await postJson(`${baseUrl}/${endpoint}`, payload);
+    // If no baseUrl provided, get the correct port from the port file
+    const finalBaseUrl = baseUrl || `http://localhost:${getBridgeServerPort()}`;
+    const data = await postJson(`${finalBaseUrl}/${endpoint}`, payload);
     return createToolResponse(data);
   } catch (err: any) {
     return createErrorResponse(`${endpoint} error`, err);

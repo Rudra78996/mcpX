@@ -14,14 +14,17 @@ export function createUtilityHandlers(
         if (!ensureExtension(extensionSocket, res)) return;
 
         const { type, value, timeout, tabId } = req.body || {};
-        if (!type || value === undefined) {
-          return res.status(400).json({ error: "Missing type or value" });
+        if (value === undefined) {
+          return res.status(400).json({ error: "Missing value" });
         }
+
+        // Always treat as time wait, set type to "time" if not provided
+        const waitType = type || "time";
 
         makeRequest(
           extensionSocket!,
           "wait",
-          { type, value, timeout, tabId },
+          { type: waitType, value, timeout, tabId },
           "wait-result",
           res
         );

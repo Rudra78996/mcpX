@@ -1,18 +1,15 @@
 import { z } from "zod";
 export declare const snapshotToolSchema: {
-    url: z.ZodString;
-    includeInteractive: z.ZodDefault<z.ZodOptional<z.ZodBoolean>>;
+    tabId: z.ZodOptional<z.ZodNumber>;
 };
-export declare function takeSnapshot({ url, includeInteractive, }: {
-    url: string;
-    includeInteractive?: boolean;
+export declare function takeSnapshot({ tabId }: {
+    tabId?: number;
 }): Promise<any>;
 export declare const snapshotToolDef: {
     name: string;
     description: string;
     schema: {
-        url: z.ZodString;
-        includeInteractive: z.ZodDefault<z.ZodOptional<z.ZodBoolean>>;
+        tabId: z.ZodOptional<z.ZodNumber>;
     };
     handler: typeof takeSnapshot;
 };

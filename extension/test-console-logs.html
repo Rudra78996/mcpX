@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Console Logs Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007cba;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #005a87;
+        }
+        .log-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #007cba;
+        }
+        .instructions {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Console Logs Test Page</h1>
+        
+        <div class="instructions">
+            <h3>📋 Instructions:</h3>
+            <ol>
+                <li>Open this page in your browser</li>
+                <li>Click the buttons below to generate console logs</li>
+                <li>Use the mcpX console-logs tool to capture the logs</li>
+                <li>Verify that the logs are captured correctly</li>
+            </ol>
+        </div>
+
+        <div class="log-section">
+            <h3>🚀 Generate Test Logs</h3>
+            <button onclick="generateBasicLogs()">Generate Basic Logs</button>
+            <button onclick="generateObjectLogs()">Generate Object Logs</button>
+            <button onclick="generateErrorLogs()">Generate Error Logs</button>
+            <button onclick="generateContinuousLogs()">Start Continuous Logs</button>
+            <button onclick="stopContinuousLogs()">Stop Continuous Logs</button>
+        </div>
+
+        <div class="log-section">
+            <h3>📊 Log Status</h3>
+            <p id="status">Ready to generate logs...</p>
+        </div>
+    </div>
+
+    <script>
+        let continuousInterval = null;
+        let logCounter = 0;
+
+        // Generate logs immediately on page load
+        console.log("🎯 Test page loaded successfully!");
+        console.info("ℹ️ This is an info message from page load");
+        console.warn("⚠️ This is a warning message from page load");
+
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+            console.log(`📊 Status: ${message}`);
+        }
+
+        function generateBasicLogs() {
+            console.log("✅ Basic log message");
+            console.info("ℹ️ Info message with details");
+            console.warn("⚠️ Warning message");
+            console.debug("🐛 Debug message");
+            updateStatus("Generated basic logs");
+        }
+
+        function generateObjectLogs() {
+            const testObject = {
+                name: "Test Object",
+                value: 42,
+                nested: {
+                    property: "nested value",
+                    array: [1, 2, 3]
+                }
+            };
+            
+            console.log("📦 Object log:", testObject);
+            console.info("📋 Array log:", [1, 2, 3, "test", true]);
+            console.log("🔢 Multiple args:", "string", 123, true, null);
+            updateStatus("Generated object logs");
+        }
+
+        function generateErrorLogs() {
+            console.error("❌ This is an error message");
+            console.error("💥 Error with object:", { error: "Something went wrong", code: 500 });
+            
+            try {
+                throw new Error("Test exception");
+            } catch (e) {
+                console.error("🚨 Caught exception:", e);
+            }
+            
+            updateStatus("Generated error logs");
+        }
+
+        function generateContinuousLogs() {
+            if (continuousInterval) {
+                clearInterval(continuousInterval);
+            }
+            
+            continuousInterval = setInterval(() => {
+                logCounter++;
+                console.log(`🔄 Continuous log #${logCounter} at ${new Date().toLocaleTimeString()}`);
+                
+                if (logCounter % 3 === 0) {
+                    console.info(`📈 Info log #${logCounter}`);
+                }
+                
+                if (logCounter % 5 === 0) {
+                    console.warn(`⚠️ Warning log #${logCounter}`);
+                }
+            }, 1000);
+            
+            updateStatus("Started continuous logging (1 log per second)");
+        }
+
+        function stopContinuousLogs() {
+            if (continuousInterval) {
+                clearInterval(continuousInterval);
+                continuousInterval = null;
+                updateStatus("Stopped continuous logging");
+                console.log("🛑 Continuous logging stopped");
+            }
+        }
+
+        // Generate some logs periodically
+        setTimeout(() => {
+            console.log("⏰ Delayed log after 2 seconds");
+        }, 2000);
+
+        setTimeout(() => {
+            console.info("⏰ Another delayed log after 5 seconds");
+        }, 5000);
+    </script>
+</body>
+</html>

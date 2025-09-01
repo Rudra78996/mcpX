@@ -1,78 +1,62 @@
 import { z } from "zod";
-import { makeExtensionRequest, createErrorResponse } from "../utils/helpers.js";
+import { createErrorResponse } from "../utils/helpers.js";
 
 export const waitToolSchema = {
-  type: z.enum(["time", "element", "navigation"]),
   value: z
-    .any()
-    .describe(
-      "For type 'time': number (milliseconds), for 'element'/'navigation': string (selector/URL pattern)"
-    ),
-  timeout: z.number().optional().default(30000),
+    .union([z.number(), z.string()])
+    .describe("Milliseconds to wait (number)"),
   tabId: z.number().optional(),
 };
 
 export async function wait({
-  type,
   value,
-  timeout,
   tabId,
 }: {
-  type: "time" | "element" | "navigation";
-  value: any;
-  timeout?: number;
+  value: number | string;
   tabId?: number;
 }) {
-  // Comprehensive validation for type-specific value requirements
-  console.log("Wait tool called with:", { type, value, timeout, tabId });
-  console.log("Value type:", typeof value);
+  console.error("Wait tool called with:", { value, tabId });
 
-  if (type === "time") {
-    if (typeof value !== "number") {
-      const errorMsg = `For time-based waits, value must be a number (milliseconds). Got ${typeof value}: ${JSON.stringify(
-        value
-      )}`;
-      console.error("Wait validation error:", errorMsg);
-      return createErrorResponse(errorMsg);
-    }
-    if (value < 0) {
-      const errorMsg = `Time value must be non-negative. Got: ${value}`;
-      console.error("Wait validation error:", errorMsg);
-      return createErrorResponse(errorMsg);
-    }
+  // Ensure value is provided
+  if (value === undefined || value === null) {
+    return createErrorResponse("Value is required for wait");
   }
 
-  if (type === "element" || type === "navigation") {
-    if (typeof value !== "string") {
-      const errorMsg = `For ${type} waits, value must be a string. Got ${typeof value}: ${JSON.stringify(
-        value
-      )}`;
-      console.error("Wait validation error:", errorMsg);
-      return createErrorResponse(errorMsg);
-    }
-    if (value.trim().length === 0) {
-      const errorMsg =
-        type === "element"
-          ? "Element selector cannot be empty"
-          : "Navigation URL pattern cannot be empty";
-      console.error("Wait validation error:", errorMsg);
-      return createErrorResponse(errorMsg);
-    }
+  // Convert string to number if needed
+  const timeValue = typeof value === "string" ? parseInt(value, 10) : value;
+
+  if (typeof timeValue !== "number" || isNaN(timeValue) || timeValue <= 0) {
+    return createErrorResponse(
+      `Wait requires positive number (milliseconds). Got: ${value}`
+    );
   }
 
-  console.log("Wait validation passed, making extension request");
-  return await makeExtensionRequest("wait", {
-    type,
-    value,
-    timeout: timeout ?? 30000,
-    tabId,
-  });
+  console.error(`Waiting for ${timeValue}ms on server side...`);
+
+  // Simple server-side wait - no extension communication needed
+  await new Promise((resolve) => setTimeout(resolve, timeValue));
+
+  console.error(`Wait completed after ${timeValue}ms`);
+
+  // Return success response
+  return {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          success: true,
+          type: "time",
+          value: timeValue,
+          message: `Successfully waited for ${timeValue}ms`,
+        }),
+      },
+    ],
+  };
 }
 
 export const waitToolDef = {
   name: "wait",
-  description:
-    "Wait for a specified condition. Types: 'time' (milliseconds), 'element' (CSS selector), 'navigation' (URL pattern)",
+  description: "Wait for specified time in milliseconds",
   schema: waitToolSchema,
   handler: wait,
 };

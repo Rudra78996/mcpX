@@ -27,9 +27,7 @@ export declare const allToolDefs: ({
     name: string;
     description: string;
     schema: {
-        type: import("zod").ZodEnum<["time", "element", "navigation"]>;
-        value: import("zod").ZodAny;
-        timeout: import("zod").ZodDefault<import("zod").ZodOptional<import("zod").ZodNumber>>;
+        value: import("zod").ZodUnion<[import("zod").ZodNumber, import("zod").ZodString]>;
         tabId: import("zod").ZodOptional<import("zod").ZodNumber>;
     };
     handler: typeof import("./wait.js").wait;
@@ -45,14 +43,6 @@ export declare const allToolDefs: ({
         tabId: import("zod").ZodOptional<import("zod").ZodNumber>;
     };
     handler: typeof import("./keyboard.js").pressKey;
-} | {
-    name: string;
-    description: string;
-    schema: {
-        url: import("zod").ZodString;
-        includeInteractive: import("zod").ZodDefault<import("zod").ZodOptional<import("zod").ZodBoolean>>;
-    };
-    handler: typeof import("./snapshot.js").takeSnapshot;
 } | {
     name: string;
     description: string;

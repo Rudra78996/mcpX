@@ -41,7 +41,7 @@ wss.on("connection", (ws) => {
                 ws.send(JSON.stringify({ type: "pong", timestamp: data.timestamp }));
             }
             if (data.type === "pong") {
-                console.log("Received pong from extension");
+                console.error("Received pong from extension");
             }
         }
         catch (error) {
@@ -49,7 +49,7 @@ wss.on("connection", (ws) => {
         }
     });
     ws.on("pong", () => {
-        console.log("Received pong response from extension");
+        console.error("Received pong response from extension");
     });
     ws.on("error", (error) => {
         console.error("[WS] WebSocket error:", error);
@@ -104,7 +104,7 @@ app.get("/ws-status", (_req, res) => {
         connected: status === "open",
         status,
         timestamp: Date.now(),
-        clients: wss.clients.size
+        clients: wss.clients.size,
     });
 });
 app.get("/health", (_req, res) => {
@@ -114,8 +114,8 @@ app.get("/health", (_req, res) => {
         timestamp: Date.now(),
         websocket: {
             connected: extensionSocket?.readyState === WebSocket.OPEN,
-            clients: wss.clients.size
-        }
+            clients: wss.clients.size,
+        },
     });
 });
 export default server;

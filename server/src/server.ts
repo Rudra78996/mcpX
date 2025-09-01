@@ -51,7 +51,7 @@ wss.on("connection", (ws) => {
       }
 
       if (data.type === "pong") {
-        console.log("Received pong from extension");
+        console.error("Received pong from extension");
       }
     } catch (error) {
       console.error("[WS] Error parsing message:", error);
@@ -59,7 +59,7 @@ wss.on("connection", (ws) => {
   });
 
   ws.on("pong", () => {
-    console.log("Received pong response from extension");
+    console.error("Received pong response from extension");
   });
 
   ws.on("error", (error) => {

@@ -5,10 +5,12 @@
   "description": "Professional browser automation extension that connects to mcpX server for seamless web interaction and testing workflows.",
   "author": "Rudra Kumar",
   "homepage_url": "https://github.com/Rudra78996/mcpX",
-  "permissions": ["tabs", "scripting", "activeTab"],
-  "optional_permissions": ["offscreen", "debugger", "tabCapture"],
+  "permissions": ["tabs", "scripting", "activeTab", "debugger", "storage"],
+  "optional_permissions": ["offscreen", "tabCapture"],
+  "host_permissions": ["<all_urls>"],
+
   "background": {
-    "service_worker": "background.js",
+    "service_worker": "src/background.js",
     "type": "module"
   },
   "action": {
@@ -27,10 +29,11 @@
     "48": "public/icons8-click-48.png",
     "128": "public/icons8-click-96.png"
   },
-  "optional_host_permissions": ["<all_urls>"],
+
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self';"
   },
+
   "web_accessible_resources": [
     {
       "resources": [],

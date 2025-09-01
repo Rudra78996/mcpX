@@ -8,7 +8,7 @@ export class ConnectionManager {
     this.reconnectDelay = 1000;
   }
 
-  connect(url = "ws://localhost:3000") {
+  connect(url = null) {
     if (
       this.socket &&
       (this.socket.readyState === WebSocket.OPEN ||
@@ -18,6 +18,14 @@ export class ConnectionManager {
     }
 
     this.updateStatus("Connecting");
+
+    // Use dynamic port discovery if no URL provided
+    if (!url) {
+      // This would require implementing the same discovery logic
+      // For now, fallback to default port - ideally this should use the same logic as background.js
+      url = "ws://localhost:3000";
+    }
+
     this.socket = new WebSocket(url);
 
     this.socket.onopen = () => {

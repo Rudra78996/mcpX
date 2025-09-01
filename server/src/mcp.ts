@@ -57,61 +57,14 @@ export async function createServer() {
   // Wait tool
   server.tool(
     "wait",
-    "Wait for a specified condition. Types: 'time' (milliseconds), 'element' (CSS selector), 'navigation' (URL pattern)",
+    "Wait for specified time in milliseconds",
     {
-      type: z.enum(["time", "element", "navigation"]),
       value: z
-        .any()
-        .describe(
-          "For type 'time': number (milliseconds), for 'element'/'navigation': string (selector/URL pattern)"
-        ),
-      timeout: z.number().default(30000),
+        .union([z.number(), z.string()])
+        .describe("Milliseconds to wait (number)"),
       tabId: z.number().optional(),
     },
-    async ({
-      type,
-      value,
-      timeout,
-      tabId,
-    }: {
-      type: "time" | "element" | "navigation";
-      value?: any;
-      timeout: number;
-      tabId?: number;
-    }) => {
-      // Ensure value is provided since it's actually required
-      if (value === undefined || value === null) {
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Value is required for wait type: ${type}`,
-            },
-          ],
-          isError: true,
-        };
-      }
-      
-      // Convert string numbers to actual numbers for time type
-      let processedValue = value;
-      if (type === "time" && typeof value === "string") {
-        const numValue = Number(value);
-        if (isNaN(numValue)) {
-          return {
-            content: [
-              {
-                type: "text",
-                text: `Invalid time value: ${value}. Must be a number.`,
-              },
-            ],
-            isError: true,
-          };
-        }
-        processedValue = numValue;
-      }
-      
-      return await wait({ type, value: processedValue, timeout, tabId });
-    }
+    wait
   );
 
   // Navigation tool
@@ -162,10 +115,9 @@ export async function createServer() {
   // Snapshot tool
   server.tool(
     "snapshot",
-    "Take a DOM snapshot of the current page with optional interactive elements detection",
+    "Take a DOM snapshot of a specific tab with interactive elements. Optionally pass tabId.",
     {
-      url: z.string().url(),
-      includeInteractive: z.boolean().optional().default(true),
+      tabId: z.number().optional(),
     },
     takeSnapshot
   );

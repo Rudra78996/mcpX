@@ -1,39 +1,21 @@
 import { z } from "zod";
-import { makeExtensionRequest, validateUrl } from "../utils/helpers.js";
+import { makeExtensionRequest } from "../utils/helpers.js";
 
 export const snapshotToolSchema = {
-  url: z.string().url(),
-  includeInteractive: z.boolean().optional().default(true),
+  tabId: z.number().optional(),
 };
 
-export async function takeSnapshot({
-  url,
-  includeInteractive,
-}: {
-  url: string;
-  includeInteractive?: boolean;
-}) {
-  if (!validateUrl(url)) {
-    return {
-      content: [
-        {
-          type: "text",
-          text: "Error: Invalid URL provided",
-        },
-      ],
-    };
-  }
-
+export async function takeSnapshot({ tabId }: { tabId?: number }) {
   return await makeExtensionRequest("snapshot", {
-    url,
-    includeInteractive: includeInteractive ?? true,
+    tabId,
+    includeInteractive: true,
   });
 }
 
 export const snapshotToolDef = {
   name: "snapshot",
   description:
-    "Take a DOM snapshot of the current page with optional interactive elements detection",
+    "Take a DOM snapshot of a specific tab with interactive elements. Optionally pass tabId.",
   schema: snapshotToolSchema,
   handler: takeSnapshot,
 };
