@@ -11,7 +11,7 @@ Control the web with AI-powered automation. mcpX provides a seamless bridge betw
 [![MCP](https://img.shields.io/badge/MCP-Compatible-purple.svg)](https://modelcontextprotocol.org)
 [![Node](https://img.shields.io/badge/node-%3E%3D18.18-brightgreen.svg)](https://nodejs.org)
 
-[📖 Documentation](https://mcpx-docs.vercel.app) • [🚀 Quick Start](#quick-start) • [🛠️ API Reference](#api-reference) • [💡 Examples](#examples)
+[📖 Documentation](https://docs.mcpx.tech/docs/welcome) • [🚀 Quick Start](#quick-start) • [🛠️ API Reference](#api-reference) • [💡 Examples](#examples)
 
 </div>
 
