@@ -1,12 +1,17 @@
 import type { MDXComponents } from "mdx/types";
+import { isValidElement, type ReactNode } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { CodeBlock } from "@/components/code-block";
+import { cn } from "@/lib/utils";
 
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
     h1: ({ children, className, ...props }) => (
       <h1
-        className="scroll-m-20 text-3xl font-bold tracking-tight text-zinc-100 mb-4 border-b border-zinc-800 pb-2"
+        className={cn(
+          "scroll-m-20 text-3xl font-bold tracking-tight text-zinc-100 mb-4 border-b border-zinc-800 pb-2",
+          className
+        )}
         {...props}
       >
         {children}
@@ -14,7 +19,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     h2: ({ children, className, ...props }) => (
       <h2
-        className="scroll-m-20 text-2xl font-semibold tracking-tight text-zinc-100 mb-3 mt-8 first:mt-0"
+        className={cn(
+          "scroll-m-20 text-2xl font-semibold tracking-tight text-zinc-100 mb-3 mt-8 first:mt-0",
+          className
+        )}
         {...props}
       >
         {children}
@@ -22,7 +30,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     h3: ({ children, className, ...props }) => (
       <h3
-        className="scroll-m-20 text-xl font-semibold tracking-tight text-zinc-100 mb-2 mt-6"
+        className={cn(
+          "scroll-m-20 text-xl font-semibold tracking-tight text-zinc-100 mb-2 mt-6",
+          className
+        )}
         {...props}
       >
         {children}
@@ -30,20 +41,29 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     h4: ({ children, className, ...props }) => (
       <h4
-        className="scroll-m-20 text-lg font-semibold tracking-tight text-zinc-100 mb-2 mt-4"
+        className={cn(
+          "scroll-m-20 text-lg font-semibold tracking-tight text-zinc-100 mb-2 mt-4",
+          className
+        )}
         {...props}
       >
         {children}
       </h4>
     ),
     p: ({ children, className, ...props }) => (
-      <p className="leading-7 text-zinc-300 mb-4 text-sm" {...props}>
+      <p
+        className={cn("leading-7 text-zinc-300 mb-4 text-sm", className)}
+        {...props}
+      >
         {children}
       </p>
     ),
     ul: ({ children, className, ...props }) => (
       <ul
-        className="my-4 ml-6 list-disc text-zinc-300 text-sm [&>li]:mt-1"
+        className={cn(
+          "my-4 ml-6 list-disc text-zinc-300 text-sm [&>li]:mt-1",
+          className
+        )}
         {...props}
       >
         {children}
@@ -51,14 +71,17 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     ol: ({ children, className, ...props }) => (
       <ol
-        className="my-4 ml-6 list-decimal text-zinc-300 text-sm [&>li]:mt-1"
+        className={cn(
+          "my-4 ml-6 list-decimal text-zinc-300 text-sm [&>li]:mt-1",
+          className
+        )}
         {...props}
       >
         {children}
       </ol>
     ),
     li: ({ children, className, ...props }) => (
-      <li className="leading-6" {...props}>
+      <li className={cn("leading-6", className)} {...props}>
         {children}
       </li>
     ),
@@ -86,7 +109,11 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       // Check if this is a code block with language
       const codeElement = Array.isArray(children) ? children[0] : children;
 
-      if (codeElement && typeof codeElement === "object" && codeElement.props) {
+      if (
+        isValidElement<{ className?: string; children?: ReactNode }>(
+          codeElement
+        )
+      ) {
         const { className, children: codeChildren } = codeElement.props;
 
         if (className && className.startsWith("language-")) {
@@ -102,10 +129,14 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       }
 
       // Fallback for regular pre blocks
-      const getTextContent = (node: any): string => {
-        if (typeof node === "string") return node;
+      const getTextContent = (node: ReactNode): string => {
+        if (typeof node === "string" || typeof node === "number") {
+          return String(node);
+        }
         if (Array.isArray(node)) return node.map(getTextContent).join("");
-        if (node?.props?.children) return getTextContent(node.props.children);
+        if (isValidElement<{ children?: ReactNode }>(node)) {
+          return getTextContent(node.props.children);
+        }
         return "";
       };
 
@@ -130,7 +161,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     },
     blockquote: ({ children, className, ...props }) => (
       <blockquote
-        className="mt-6 border-l-2 border-zinc-600 pl-6 italic text-zinc-400 text-sm"
+        className={cn(
+          "mt-6 border-l-2 border-zinc-600 pl-6 italic text-zinc-400 text-sm",
+          className
+        )}
         {...props}
       >
         {children}
@@ -139,7 +173,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     table: ({ children, className, ...props }) => (
       <div className="my-6 w-full overflow-y-auto">
         <table
-          className="w-full border-collapse border border-zinc-800 text-sm"
+          className={cn(
+            "w-full border-collapse border border-zinc-800 text-sm",
+            className
+          )}
           {...props}
         >
           {children}
@@ -148,7 +185,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     tr: ({ children, className, ...props }) => (
       <tr
-        className="m-0 border-t border-zinc-800 p-0 even:bg-zinc-900/50"
+        className={cn(
+          "m-0 border-t border-zinc-800 p-0 even:bg-zinc-900/50",
+          className
+        )}
         {...props}
       >
         {children}
@@ -156,7 +196,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     th: ({ children, className, ...props }) => (
       <th
-        className="border border-zinc-800 px-4 py-2 text-left font-bold text-zinc-100 bg-zinc-800/50 [&[align=center]]:text-center [&[align=right]]:text-right"
+        className={cn(
+          "border border-zinc-800 px-4 py-2 text-left font-bold text-zinc-100 bg-zinc-800/50 [&[align=center]]:text-center [&[align=right]]:text-right",
+          className
+        )}
         {...props}
       >
         {children}
@@ -164,33 +207,45 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     td: ({ children, className, ...props }) => (
       <td
-        className="border border-zinc-800 px-4 py-2 text-left text-zinc-300 [&[align=center]]:text-center [&[align=right]]:text-right"
+        className={cn(
+          "border border-zinc-800 px-4 py-2 text-left text-zinc-300 [&[align=center]]:text-center [&[align=right]]:text-right",
+          className
+        )}
         {...props}
       >
         {children}
       </td>
     ),
     strong: ({ children, className, ...props }) => (
-      <strong className="font-semibold text-zinc-100" {...props}>
+      <strong
+        className={cn("font-semibold text-zinc-100", className)}
+        {...props}
+      >
         {children}
       </strong>
     ),
     em: ({ children, className, ...props }) => (
-      <em className="italic text-zinc-300" {...props}>
+      <em className={cn("italic text-zinc-300", className)} {...props}>
         {children}
       </em>
     ),
     a: ({ href, children, className, ...props }) => (
       <a
         href={href}
-        className="font-medium text-blue-400 underline underline-offset-4 hover:text-blue-300 transition-colors"
+        className={cn(
+          "font-medium text-blue-400 underline underline-offset-4 hover:text-blue-300 transition-colors",
+          className
+        )}
         {...props}
       >
         {children}
       </a>
     ),
     hr: ({ className, ...props }) => (
-      <hr className="my-4 border-zinc-800 md:my-8" {...props} />
+      <hr
+        className={cn("my-4 border-zinc-800 md:my-8", className)}
+        {...props}
+      />
     ),
     ...components,
   };

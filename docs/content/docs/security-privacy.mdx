@@ -1,0 +1,42 @@
+---
+title: Security and privacy
+description: Pairing, permissions, page data, debugger access, and local transport limitations.
+icon: Shield
+---
+
+## Data flow
+
+Tool inputs and browser results travel between your MCP client, the local npm
+server, and the Chrome extension. Page snapshots, text, console entries, and
+screenshots can contain sensitive information from pages you control.
+
+mcpX does not add analytics or an advertising service. Runtime connection
+configuration and pairing state are stored locally. Active console-monitor
+state is stored in Chrome session storage so a Manifest V3 worker can recover.
+
+## Local transport
+
+The browser-control WebSocket binds to loopback and uses `ws://`. It is
+authenticated but not TLS-encrypted because traffic remains local. Never
+expose port `3000` through a public interface, tunnel, proxy, or container port
+mapping.
+
+## Pairing
+
+Automatic pairing is available only to the official or explicitly trusted
+extension ID. Manual token entry is a recovery mechanism. Use
+`mcpx pairing-token show` only when necessary and do not paste its output into
+issues or logs.
+
+## Chrome permissions
+
+- `tabs` — target and report explicit tabs.
+- `scripting` — inject the page agent on demand.
+- `activeTab` and `<all_urls>` — operate on user-requested web pages.
+- `debugger` — explicit screenshots and console monitoring.
+- `storage` — local connection/pairing and session recovery.
+
+Chrome-internal and other restricted schemes are rejected.
+
+Review the repository architecture and the extension privacy policy before
+release.

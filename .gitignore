@@ -60,6 +60,9 @@ flow.md
 *.tmp
 *.temp
 
+# Private reconstruction history and local planning
+.private/
+
 # TypeScript
 *.tsbuildinfo
 
@@ -98,3 +101,6 @@ flow.md
 
 # TernJS port file
 .tern-port
+
+# Release archives
+*.zip

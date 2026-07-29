@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "zones": [
+    {
+      "id": "actions",
+      "selectors": ["[data-testid='action-button']", "[data-testid='normal-link']", "[data-testid='hover-target']"],
+      "expected": "Click increments the counter, the link moves to the navigation zone, and hover changes its output."
+    },
+    {
+      "id": "forms",
+      "selectors": ["[data-testid='fixture-form']", "[data-testid='name-input']", "[data-testid='notes-textarea']", "[data-testid='controlled-input']", "[data-testid='submit-form']", "[data-testid='form-result']", "[data-testid='event-ledger']"],
+      "expected": "The complete form journey updates controlled application state, submits every field, renders a visible result, and records the submission in the event ledger."
+    },
+    {
+      "id": "choices",
+      "selectors": ["[data-testid='fixture-select']", "[data-testid='fixture-checkbox']", "[data-testid='fixture-radio-beta']"],
+      "expected": "Selection, checkbox, and radio state are reflected in the choices output."
+    },
+    {
+      "id": "overlays",
+      "selectors": ["[data-testid='open-modal']", "[data-testid='dropdown-trigger']"],
+      "expected": "The dialog and dropdown open, expose interactive children, and close deterministically."
+    },
+    {
+      "id": "scroll",
+      "selectors": ["[data-testid='nested-scroll']", "[data-testid='nested-scroll-target']", "[data-testid='page-bottom-target']"],
+      "expected": "The inner target requires nested scrolling and the bottom target requires page scrolling."
+    },
+    {
+      "id": "frames",
+      "selectors": ["[data-testid='same-origin-frame']", "[data-testid='cross-origin-frame']"],
+      "expected": "One iframe shares the primary origin; the other is served from a distinct loopback port."
+    },
+    {
+      "id": "dynamic",
+      "selectors": ["[data-testid='delayed-host']", "[data-testid='visibility-target']", "[data-testid='spa-route-button']", "[data-testid='history-back-button']", "[data-testid='history-forward-button']", "[data-testid='shadow-host']"],
+      "expected": "A delayed control is inserted, a hidden target becomes visible, client-side history moves backward and forward, and the open shadow root contains a button."
+    },
+    {
+      "id": "console",
+      "selectors": ["[data-testid='console-log']", "[data-testid='console-info']", "[data-testid='console-warning']", "[data-testid='console-error']", "[data-testid='console-debug']", "[data-testid='console-throw']", "[data-testid='console-rejection']"],
+      "expected": "Controls emit identifiable console entries at every supported severity plus a runtime exception and an unhandled promise rejection."
+    },
+    {
+      "id": "states",
+      "selectors": ["[data-testid='disabled-button']", "[data-testid='hidden-button']"],
+      "expected": "The disabled control cannot activate and the hidden control is excluded from layout."
+    }
+  ]
+}

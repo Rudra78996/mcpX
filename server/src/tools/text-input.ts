@@ -1,54 +1,71 @@
 import { z } from "zod";
-import {
-  makeExtensionRequest,
-  sanitizeSelector,
-  createErrorResponse,
-} from "../utils/helpers.js";
+import type { BrowserRequestOptions } from "../browser-request-broker.js";
+import { makeExtensionRequest } from "../utils/helpers.js";
 
 export const typeTextToolSchema = {
-  text: z.string(),
-  selector: z.string().optional(),
-  delay: z.number().optional().default(50),
-  tabId: z.number().optional(),
+  text: z.string().max(1_000_000),
+  ref: z.string().min(1).optional(),
+  selector: z.string().min(1).optional(),
+  testId: z.string().min(1).optional(),
+  role: z.string().min(1).optional(),
+  name: z.string().min(1).optional(),
+  locatorText: z.string().min(1).optional(),
+  exact: z.boolean().optional().default(true),
+  nth: z.number().int().nonnegative().optional(),
+  mode: z
+    .enum(["replace", "append", "clear", "insert"])
+    .optional()
+    .default("replace"),
+  delay: z.number().int().nonnegative().max(1_000).optional().default(0),
+  tabId: z.number().int().positive().optional(),
+  timeoutMs: z
+    .number()
+    .int()
+    .positive()
+    .max(120_000)
+    .optional()
+    .default(120_000),
 };
 
-export async function typeText({
-  text,
-  selector,
-  delay,
-  tabId,
-}: {
+export interface TypeTextArgs {
   text: string;
+  ref?: string;
   selector?: string;
+  testId?: string;
+  role?: string;
+  name?: string;
+  locatorText?: string;
+  exact?: boolean;
+  nth?: number;
+  mode?: "replace" | "append" | "clear" | "insert";
   delay?: number;
   tabId?: number;
-}) {
-  if (typeof text !== "string") {
-    return createErrorResponse("Text parameter must be a string");
-  }
+  timeoutMs?: number;
+}
 
-  let sanitizedSelector: string | undefined;
-  if (selector) {
-    if (selector.trim().length === 0) {
-      return createErrorResponse(
-        "Selector parameter cannot be empty if provided"
-      );
-    }
-    sanitizedSelector = sanitizeSelector(selector);
-  }
-
-  return await makeExtensionRequest("type-text", {
-    text,
-    selector: sanitizedSelector,
-    delay: delay ?? 50,
-    tabId,
-  });
+export function typeText(
+  args: TypeTextArgs,
+  options: BrowserRequestOptions = {},
+) {
+  const timeoutMs = args.timeoutMs ?? 120_000;
+  return makeExtensionRequest(
+    "type-text",
+    Object.fromEntries(
+      Object.entries({
+        ...args,
+        mode: args.mode ?? "replace",
+        delay: args.delay ?? 0,
+        timeoutMs,
+      }).filter(([, value]) => value !== undefined),
+    ),
+    { ...options, timeoutMs },
+  );
 }
 
 export const typeTextToolDef = {
   name: "type-text",
   description:
-    "Type text into an element or the active element. Optionally specify a CSS selector to target a specific element.",
+    "Type into an input, textarea, or contenteditable target. Textareas and rich editors use browser-native insertion; simple inputs use direct DOM input.",
   schema: typeTextToolSchema,
   handler: typeText,
 };

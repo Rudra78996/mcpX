@@ -1,51 +1,80 @@
 import { z } from "zod";
-import { makeExtensionRequest, createErrorResponse } from "../utils/helpers.js";
+import type { BrowserRequestOptions } from "../browser-request-broker.js";
+import { makeExtensionRequest } from "../utils/helpers.js";
 
 export const scrollToolSchema = {
-  direction: z.enum(["up", "down", "left", "right", "top", "bottom"]),
-  distance: z.number().optional().default(300),
-  tabId: z.number().optional(),
-  selector: z.string().optional(),
-  timeoutMs: z.number().optional().default(5000),
+  direction: z.enum([
+    "up",
+    "down",
+    "left",
+    "right",
+    "top",
+    "bottom",
+    "into-view",
+  ]),
+  distance: z.number().nonnegative().max(10_000_000).optional().default(300),
+  ref: z.string().min(1).optional(),
+  selector: z.string().min(1).optional(),
+  testId: z.string().min(1).optional(),
+  role: z.string().min(1).optional(),
+  name: z.string().min(1).optional(),
+  text: z.string().min(1).optional(),
+  exact: z.boolean().optional().default(true),
+  nth: z.number().int().nonnegative().optional(),
+  tabId: z.number().int().positive().optional(),
+  timeoutMs: z
+    .number()
+    .int()
+    .positive()
+    .max(120_000)
+    .optional()
+    .default(5_000),
 };
 
-export async function scrollPage({
-  direction,
-  distance,
-  tabId,
-  selector,
-  timeoutMs,
-}: {
-  direction: "up" | "down" | "left" | "right" | "top" | "bottom";
+export interface ScrollArgs {
+  direction:
+    | "up"
+    | "down"
+    | "left"
+    | "right"
+    | "top"
+    | "bottom"
+    | "into-view";
   distance?: number;
-  tabId?: number;
+  ref?: string;
   selector?: string;
+  testId?: string;
+  role?: string;
+  name?: string;
+  text?: string;
+  exact?: boolean;
+  nth?: number;
+  tabId?: number;
   timeoutMs?: number;
-}) {
-  const validDirections = ["up", "down", "left", "right", "top", "bottom"];
-  if (!validDirections.includes(direction)) {
-    return createErrorResponse(
-      `Invalid direction. Must be one of: ${validDirections.join(", ")}`
-    );
-  }
+}
 
-  if (distance !== undefined && distance < 0) {
-    return createErrorResponse("Distance must be a positive number");
-  }
-
-  return await makeExtensionRequest("scroll", {
-    direction,
-    distance: distance ?? 300,
-    tabId,
-    selector: selector?.trim() || undefined,
-    timeoutMs: timeoutMs ?? 5000,
-  });
+export function scrollPage(
+  args: ScrollArgs,
+  options: BrowserRequestOptions = {},
+) {
+  const timeoutMs = args.timeoutMs ?? 5_000;
+  return makeExtensionRequest(
+    "scroll",
+    Object.fromEntries(
+      Object.entries({
+        ...args,
+        distance: args.distance ?? 300,
+        timeoutMs,
+      }).filter(([, value]) => value !== undefined),
+    ),
+    { ...options, timeoutMs },
+  );
 }
 
 export const scrollToolDef = {
   name: "tab-scroll",
   description:
-    "Scroll the page or a specific element. Supports directions: up, down, left, right, top (scroll to top), bottom (scroll to bottom). Optionally specify a CSS selector to scroll within a specific element, distance in pixels, and tabId.",
+    "Scroll the window, a resolved container, or a target into view and return before/after positions.",
   schema: scrollToolSchema,
   handler: scrollPage,
 };

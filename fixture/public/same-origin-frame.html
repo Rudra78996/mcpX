@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Same-origin fixture</title>
+    <style>
+      body { margin: 0; padding: 18px; font: 15px/1.5 system-ui, sans-serif; color: #182044; background: #eef0ff; }
+      button { border: 1px solid #3346c7; border-radius: 7px; padding: 8px 12px; color: #fff; background: #3346c7; cursor: pointer; }
+      output { display: block; margin-top: 12px; font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <strong>Same-origin document</strong>
+    <p>This frame is intentionally reachable from the parent origin.</p>
+    <button id="same-origin-button" data-testid="same-origin-button">Run frame action</button>
+    <output id="same-origin-output" data-testid="same-origin-output">idle</output>
+    <script>
+      document.querySelector("#same-origin-button").addEventListener("click", () => {
+        document.querySelector("#same-origin-output").value = "same-origin-clicked";
+      });
+    </script>
+  </body>
+</html>

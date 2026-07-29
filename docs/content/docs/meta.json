@@ -2,10 +2,13 @@
   "title": "Documentation",
   "pages": [
     "welcome",
-    "installation",
     "setup-server",
     "setup-extension",
+    "architecture",
+    "tools",
     "start-automating",
-    "troubleshooting"
+    "security-privacy",
+    "troubleshooting",
+    "release"
   ]
 }

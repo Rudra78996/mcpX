@@ -1,0 +1,62 @@
+---
+title: Release process
+description: Validate and package a compatible npm server and Chrome extension.
+icon: PackageCheck
+---
+
+## Compatibility
+
+The repository uses one fixed product version. The value in the root
+`package.json`, every workspace package, the Chrome manifest, and exact
+internal protocol dependencies must match.
+
+The wire protocol is versioned separately and remains at protocol `1` while
+messages are compatible.
+
+Update release versions only through the root command:
+
+```bash
+npm run version:set -- <major.minor.patch>
+npm run version:check
+```
+
+Publish and test the server, protocol package, and extension together. Wire
+protocol compatibility is checked during extension registration.
+
+## Required gates
+
+```bash
+npm ci
+npm run check
+npm run test:chrome
+```
+
+Then inspect the npm package:
+
+```bash
+cd server
+npm pack --dry-run
+```
+
+Build the Chrome package:
+
+```bash
+npm run build --workspace @mcpx/extension
+```
+
+Package only `extension/dist`. Never package the extension source root,
+repository `.private/` folder, browser profiles, `.env` files, logs,
+`node_modules`, or test output.
+
+## Before publishing
+
+- Review `extension/PRIVACY_POLICY.md`.
+- Review `extension/STORE_LISTING.md`.
+- Complete `extension/PUBLISHING_CHECKLIST.md`.
+- Capture current Chrome Store screenshots.
+- Test the exact artifacts in a fresh Chrome profile.
+- Test upgrading from the currently published extension.
+- Confirm release notes and compatibility table.
+
+Publishing npm, uploading to Chrome Web Store, tagging Git, and deploying docs
+remain explicit maintainer actions.

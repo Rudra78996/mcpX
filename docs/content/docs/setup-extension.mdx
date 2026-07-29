@@ -23,11 +23,26 @@ For easy access, pin the Browser MCPX extension to your browser toolbar:
 ## Connect the extension
 
 1. Click the **Browser MCPX** icon in the toolbar.
-2. Select **Connect** to link the current browser tab to the MCP server.
+2. Make sure the mcpX server is running.
+3. Select **Connect browser**.
 
 ![Connect](../../public/extension-connect.png)
 
-Once connected, all browser actions will run on the active tab.
+The official extension is verified by its Chrome extension ID. The server
+grants a local credential directly to the extension, so you do not need to
+copy a token or select a port. The extension discovers the server on loopback,
+including when mcpX moves from port `3000` to a free port through `3010`.
+Future server launches reconnect automatically.
+
+For an unpacked development extension, start the server with its ID from
+`chrome://extensions`:
+
+```bash
+MCPX_EXTENSION_ID=<unpacked-extension-id> npx @rpx_/mcpx@latest
+```
+
+Manual token entry and port diagnostics remain available under **Advanced
+options**.
 
 ---
 
@@ -37,4 +52,4 @@ Continue with [**Start automating**](/docs/start-automating) to trigger actions 
 
 ---
 
-📬 Questions? Contact us at **[contact@mcpx.tech](mailto:contact@mcpx.tech)**.
+Questions? Contact us at **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**.

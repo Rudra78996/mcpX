@@ -1,60 +1,138 @@
 import { z } from "zod";
+import type { BrowserRequestOptions } from "../browser-request-broker.js";
 import { makeExtensionRequest } from "../utils/helpers.js";
 
-export const consoleLogsToolSchema = {
-  tabId: z
-    .number()
-    .optional()
-    .describe(
-      "Tab ID to get console logs from. If not provided, uses the active tab. Console monitoring starts automatically for all tabs."
-    ),
-  levels: z
-    .array(z.enum(["log", "info", "warn", "error", "debug"]))
-    .optional()
-    .default(["log", "info", "warn", "error"])
-    .describe(
-      "Array of log levels to include. Defaults to ['log', 'info', 'warn', 'error']. Uses Chrome DevTools Protocol to capture all levels reliably."
-    ),
-  since: z
-    .number()
-    .optional()
-    .describe(
-      "Timestamp (in milliseconds) to filter logs from. Only logs after this time will be returned. Logs are continuously captured from page start."
-    ),
-  limit: z
-    .number()
-    .min(1)
-    .max(1000)
-    .optional()
-    .default(100)
-    .describe(
-      "Maximum number of logs to return (most recent). Defaults to 100, max 1000."
-    ),
+export const consoleStartToolSchema = {
+  tabId: z.number().int().positive().optional(),
+  maxEntries: z.number().int().min(10).max(5000).optional().default(1000),
 };
 
-export async function getConsoleLogs({
-  tabId,
-  levels,
-  since,
-  limit,
-}: {
-  tabId?: number;
-  levels?: ("log" | "info" | "warn" | "error" | "debug")[];
-  since?: number;
-  limit?: number;
-}) {
-  return await makeExtensionRequest("console-logs", {
+export async function startConsoleMonitoring(
+  {
     tabId,
-    levels: levels ?? ["log", "info", "warn", "error"],
-    since,
-    limit: limit ?? 100,
-  });
+    maxEntries,
+  }: {
+    tabId?: number;
+    maxEntries?: number;
+  },
+  options: BrowserRequestOptions = {},
+) {
+  return await makeExtensionRequest(
+    "console-start",
+    { tabId, maxEntries: maxEntries ?? 1000 },
+    options,
+  );
 }
+
+export const consoleLogsToolSchema = {
+  tabId: z.number().int().positive().optional(),
+  levels: z
+    .array(z.enum(["log", "info", "warn", "error", "debug"]))
+    .optional(),
+  sources: z
+    .array(
+      z.enum([
+        "console-api",
+        "browser-log",
+        "runtime-exception",
+        "unhandled-rejection",
+      ]),
+    )
+    .optional(),
+  since: z.number().nonnegative().optional(),
+  text: z.string().max(2000).optional(),
+  limit: z.number().int().min(1).max(1000).optional().default(100),
+};
+
+export async function getConsoleLogs(
+  {
+    tabId,
+    levels,
+    sources,
+    since,
+    text,
+    limit,
+  }: {
+    tabId?: number;
+    levels?: ("log" | "info" | "warn" | "error" | "debug")[];
+    sources?: (
+      | "console-api"
+      | "browser-log"
+      | "runtime-exception"
+      | "unhandled-rejection"
+    )[];
+    since?: number;
+    text?: string;
+    limit?: number;
+  },
+  options: BrowserRequestOptions = {},
+) {
+  return await makeExtensionRequest(
+    "console-logs",
+    { tabId, levels, sources, since, text, limit: limit ?? 100 },
+    options,
+  );
+}
+
+export const consoleClearToolSchema = {
+  tabId: z.number().int().positive().optional(),
+};
+
+export async function clearConsoleLogs(
+  { tabId }: { tabId?: number },
+  options: BrowserRequestOptions = {},
+) {
+  return await makeExtensionRequest("console-clear", { tabId }, options);
+}
+
+export const consoleStopToolSchema = {
+  tabId: z.number().int().positive().optional(),
+  clear: z.boolean().optional().default(true),
+};
+
+export async function stopConsoleMonitoring(
+  {
+    tabId,
+    clear,
+  }: {
+    tabId?: number;
+    clear?: boolean;
+  },
+  options: BrowserRequestOptions = {},
+) {
+  return await makeExtensionRequest(
+    "console-stop",
+    { tabId, clear: clear ?? true },
+    options,
+  );
+}
+
+export const consoleStartToolDef = {
+  name: "console-start",
+  description:
+    "Start explicit console monitoring. Events emitted before monitoring starts cannot be recovered.",
+  schema: consoleStartToolSchema,
+  handler: startConsoleMonitoring,
+};
 
 export const consoleLogsToolDef = {
   name: "console-logs",
   description:
-    "Get comprehensive console logs from a browser tab using Chrome DevTools Protocol. Captures ALL console.log, console.info, console.warn, console.error, console.debug messages, JavaScript runtime errors, unhandled promise rejections, and browser-level warnings from the very start of page load - even those that occur before content scripts could inject. This uses the Chrome Debugger API for complete log capture.",
+    "Read console and runtime events captured after console-start.",
   schema: consoleLogsToolSchema,
   handler: getConsoleLogs,
+};
+
+export const consoleClearToolDef = {
+  name: "console-clear",
+  description: "Clear stored console events without stopping monitoring.",
+  schema: consoleClearToolSchema,
+  handler: clearConsoleLogs,
+};
+
+export const consoleStopToolDef = {
+  name: "console-stop",
+  description: "Stop monitoring and release the Chrome debugger attachment.",
+  schema: consoleStopToolSchema,
+  handler: stopConsoleMonitoring,
 };

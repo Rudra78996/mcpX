@@ -1,86 +1,119 @@
-import { ExtensionRequest, ExtensionResponse } from "../types/index.js";
-import fs from "fs";
-import path from "path";
-import os from "os";
+import type { RequestMethod } from "@rpx_/mcpx-protocol";
+import {
+  BrowserRequestError,
+  type BrowserRequestOptions,
+} from "../browser-request-broker.js";
+import { browserRequestBroker } from "../browser-runtime.js";
 
-export async function postJson(
-  url: string,
-  body: any,
-  timeoutMs = 10000
-): Promise<any> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    const text = await res.text();
-    try {
-      return JSON.parse(text);
-    } catch {
-      return { status: res.status, text };
-    }
-  } finally {
-    clearTimeout(timeout);
-  }
+export interface ToolResponse {
+  [key: string]: unknown;
+  content: Array<{
+    type: "text";
+    text: string;
+  }>;
+  isError?: true;
 }
 
-export function createToolResponse(content: any, isError = false) {
-  // If content is a plain string and not an error, return as-is (no JSON stringify)
-  const text = isError
-    ? String(content)
-    : typeof content === "string"
-    ? content
-    : JSON.stringify(content);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === "string" && error.length > 0) {
+    return error;
+  }
+  return fallback;
+}
+
+function requestTarget(params: unknown): Record<string, unknown> | null {
+  if (!isRecord(params)) return null;
+  const targetKeys = [
+    "tabId",
+    "ref",
+    "selector",
+    "testId",
+    "role",
+    "name",
+    "text",
+    "nth",
+  ];
+  const target = Object.fromEntries(
+    targetKeys
+      .filter((key) => params[key] !== undefined)
+      .map((key) => [key, params[key]]),
+  );
+  return Object.keys(target).length ? target : null;
+}
+
+export function createToolResponse(
+  content: unknown,
+  isError = false
+): ToolResponse {
+  const text =
+    typeof content === "string" ? content : JSON.stringify(content);
   return {
-    content: [
-      {
-        type: "text",
-        text,
-      },
-    ],
+    content: [{ type: "text", text }],
+    ...(isError ? { isError: true as const } : {}),
   };
 }
 
-export function createErrorResponse(message: string, error?: any): any {
-  const errorMessage = error?.message || error || message;
-  return createToolResponse(`Error: ${errorMessage}`, true);
-}
-
-// Function to get the bridge server port
-function getBridgeServerPort(): number {
-  try {
-    const portFilePath = path.join(os.tmpdir(), "mcpx", "server-port.json");
-    if (fs.existsSync(portFilePath)) {
-      const portInfo = JSON.parse(fs.readFileSync(portFilePath, "utf8"));
-      return portInfo.port || 3000;
-    }
-  } catch (error) {
-    console.error("Failed to read port file:", error);
-  }
-  return 3000; // Default fallback
-}
-
-// Export a helper to build the base URL for the local bridge server
-export function getBridgeBaseUrl(): string {
-  return `http://localhost:${getBridgeServerPort()}`;
+export function createErrorResponse(
+  message: string,
+  error?: unknown
+): ToolResponse {
+  return createToolResponse(
+    {
+      success: false,
+      error: errorMessage(error, message),
+      code: "INVALID_REQUEST",
+      retryable: false,
+    },
+    true
+  );
 }
 
 export async function makeExtensionRequest(
-  endpoint: string,
-  payload: any,
-  baseUrl?: string
-): Promise<any> {
+  method: RequestMethod,
+  params: unknown,
+  options: BrowserRequestOptions = {}
+): Promise<ToolResponse> {
   try {
-    // If no baseUrl provided, get the correct port from the port file
-    const finalBaseUrl = baseUrl || `http://localhost:${getBridgeServerPort()}`;
-    const data = await postJson(`${finalBaseUrl}/${endpoint}`, payload);
-    return createToolResponse(data);
-  } catch (err: any) {
-    return createErrorResponse(`${endpoint} error`, err);
+    const result = await browserRequestBroker.request(method, params, options);
+    return createToolResponse(
+      isRecord(result)
+        ? { success: true, ...result }
+        : { success: true, result: result ?? null }
+    );
+  } catch (error) {
+    if (error instanceof BrowserRequestError) {
+      return createToolResponse(
+        {
+          success: false,
+          tool: method,
+          target: requestTarget(params),
+          error: error.message,
+          code: error.code,
+          retryable: error.retryable,
+          ...(error.details === undefined ? {} : { details: error.details }),
+        },
+        true
+      );
+    }
+
+    return createToolResponse(
+      {
+        success: false,
+        tool: method,
+        target: requestTarget(params),
+        error: errorMessage(error, `${method} request failed`),
+        code: "INTERNAL_ERROR",
+        retryable: false,
+      },
+      true
+    );
   }
 }
 
@@ -94,10 +127,5 @@ export function validateUrl(url: string): boolean {
 }
 
 export function sanitizeSelector(selector: string): string {
-  // Basic sanitization for CSS selectors
   return selector.trim().replace(/[<>]/g, "");
-}
-
-export function generateRequestId(): string {
-  return Math.random().toString(36).substring(2, 15);
 }

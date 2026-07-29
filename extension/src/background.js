@@ -1,178 +1,300 @@
-import { ConnectionManager } from "./utils/connection.js";
+import {
+  createErrorResponse,
+  createHeartbeatMessage,
+  createSuccessResponse,
+  safeParseServerMessage,
+} from "@rpx_/mcpx-protocol";
+import {
+  ConnectionManager,
+  consumeRequestCancellation,
+  markRequestCancelled,
+} from "./utils/connection.js";
 import { NavigationHandler } from "./handlers/navigation.js";
-import { InteractionHandler } from "./handlers/interaction.js";
-import { UtilityHandler } from "./handlers/utility.js";
-import { SnapshotHandler } from "./handlers/snapshot.js";
+import { ConsoleMonitorHandler } from "./handlers/console-monitor.js";
+import { ScreenshotHandler } from "./handlers/screenshot.js";
+import { NativeInputHandler } from "./handlers/native-input.js";
+import { createExtensionMethodRegistry } from "./routing/create-method-registry.js";
+import { PageAgentRouter } from "./routing/page-agent-router.js";
+import { TabSessionManager } from "./sessions/tab-session-manager.js";
+
+const PROTOCOL_ERROR_CODES = new Set([
+  "INVALID_REQUEST",
+  "TAB_NOT_FOUND",
+  "RESTRICTED_PAGE",
+  "ELEMENT_NOT_FOUND",
+  "AMBIGUOUS_ELEMENT",
+  "ELEMENT_NOT_INTERACTABLE",
+  "UNSUPPORTED_OPERATION",
+  "IMAGE_TOO_LARGE",
+  "NAVIGATION_FAILED",
+  "TIMEOUT",
+  "DEBUGGER_UNAVAILABLE",
+  "DISCONNECTED",
+  "CANCELLED",
+  "INTERNAL_ERROR",
+]);
+
+const POPUP_ACTIONS = new Set([
+  "autoPair",
+  "connect",
+  "disconnect",
+  "forgetPairing",
+  "getStatus",
+  "pair",
+  "testConnection",
+]);
+
+function candidateRequestId(rawMessage) {
+  try {
+    const candidate = JSON.parse(rawMessage);
+    return typeof candidate?.id === "string" ? candidate.id : null;
+  } catch {
+    return null;
+  }
+}
 
 class ExtensionManager {
   constructor() {
     this.connectionManager = new ConnectionManager();
-    this.utilityHandler = new UtilityHandler(this.connectionManager);
-    this.navigationHandler = new NavigationHandler(
-      this.connectionManager,
-      this.utilityHandler
-    );
-    this.interactionHandler = new InteractionHandler(
-      this.connectionManager,
-      this.utilityHandler
-    );
-    this.snapshotHandler = new SnapshotHandler(this.connectionManager);
+    this.navigationHandler = new NavigationHandler(this.connectionManager);
+    this.consoleMonitor = new ConsoleMonitorHandler(chrome);
+    this.screenshotHandler = new ScreenshotHandler(chrome, {
+      ownedDebuggerTabs: this.consoleMonitor.ownedDebuggerTabs,
+    });
+    this.tabSessionManager = new TabSessionManager(chrome);
+    this.pageAgentRouter = new PageAgentRouter(chrome, this.tabSessionManager);
+    this.nativeInputHandler = new NativeInputHandler(chrome, {
+      pageAgentRouter: this.pageAgentRouter,
+      ownedDebuggerTabs: this.consoleMonitor.ownedDebuggerTabs,
+    });
+    this.methodRegistry = createExtensionMethodRegistry({
+      navigationHandler: this.navigationHandler,
+      consoleMonitor: this.consoleMonitor,
+      screenshotHandler: this.screenshotHandler,
+      pageAgentRouter: this.pageAgentRouter,
+      nativeInputHandler: this.nativeInputHandler,
+    });
 
     this.setupEventListeners();
     this.setupMessageHandler();
   }
 
   setupEventListeners() {
+    chrome.runtime.onConnect.addListener((port) => {
+      this.tabSessionManager.attachPort(port);
+    });
+
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message.action === "connect") {
-        if (
-          this.connectionManager.socket &&
-          this.connectionManager.socket.readyState === WebSocket.OPEN
-        ) {
-          this.connectionManager.updatePopupStatus("Connected");
-        } else {
-          this.connectionManager.connect();
-        }
-      }
+      if (!POPUP_ACTIONS.has(message.action)) return false;
 
-      if (message.action === "getStatus") {
-        sendResponse({ status: this.connectionManager.getComputedStatus() });
-      }
+      this.handleRuntimeMessage(message)
+        .then(sendResponse)
+        .catch((error) => {
+          sendResponse({
+            success: false,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      return true;
     });
 
-    // Set up global console monitoring event listener ONLY for active mcpX tabs
     chrome.debugger.onEvent.addListener((source, method, params) => {
-      if (source.tabId && this.utilityHandler) {
-        this.utilityHandler.handleConsoleEvent(source, method, params);
+      if (source.tabId) {
+        this.consoleMonitor.handleEvent(source, method, params);
       }
     });
 
-    // Clean up when tabs are closed
     chrome.tabs.onRemoved.addListener((tabId) => {
-      if (this.utilityHandler) {
-        this.utilityHandler.cleanupTabLogs(tabId);
+      this.tabSessionManager.remove(tabId);
+      this.consoleMonitor
+        .stopTab(tabId, { reason: "tab-closed" })
+        .catch(() => {});
+    });
+
+    chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+      if (changeInfo.url) {
+        this.tabSessionManager.handleNavigation(tabId, changeInfo.url);
+        this.consoleMonitor.handleNavigation(tabId, changeInfo.url);
+      }
+      if (changeInfo.status === "loading") {
+        this.tabSessionManager.invalidate(tabId, "navigation");
+      } else if (changeInfo.url) {
+        this.tabSessionManager.invalidateSameDocument(
+          tabId,
+          "same-document navigation"
+        );
       }
     });
 
-    // Handle debugger detach events
     chrome.debugger.onDetach.addListener((source, reason) => {
       console.log(
         `Debugger detached from tab ${source.tabId}, reason: ${reason}`
       );
-      if (source.tabId && this.utilityHandler) {
-        // Remove from tracking when debugger is detached
-        this.utilityHandler.debuggerAttachedTabs.delete(source.tabId);
-
-        // If the tab is still active and detach wasn't due to tab closing, reinitialize
-        if (
-          reason !== "target_closed" &&
-          this.utilityHandler.isTabActive(source.tabId)
-        ) {
-          setTimeout(() => {
-            this.utilityHandler.initializeConsoleMonitoring(source.tabId);
-          }, 1000);
-        }
+      if (source.tabId) {
+        this.consoleMonitor.handleDetach(source.tabId, reason);
       }
     });
   }
 
+  async handleRuntimeMessage(message) {
+    switch (message.action) {
+      case "autoPair": {
+        const success = await this.connectionManager.pairAutomatically({
+          port: message.port,
+        });
+        return {
+          success,
+          ...this.connectionManager.getStatusSnapshot(),
+        };
+      }
+      case "connect": {
+        const success = await this.connectionManager.connect({ manual: true });
+        return {
+          success,
+          ...this.connectionManager.getStatusSnapshot(),
+        };
+      }
+      case "disconnect":
+        this.connectionManager.disconnect();
+        return {
+          success: true,
+          ...this.connectionManager.getStatusSnapshot(),
+        };
+      case "forgetPairing":
+        return {
+          success: true,
+          ...(await this.connectionManager.forgetPairing()),
+        };
+      case "getStatus":
+        return {
+          success: true,
+          ...this.connectionManager.getStatusSnapshot(),
+        };
+      case "pair": {
+        const success = await this.connectionManager.pair({
+          port: message.port,
+          pairingToken: message.pairingToken,
+        });
+        return {
+          success,
+          ...this.connectionManager.getStatusSnapshot(),
+        };
+      }
+      case "testConnection":
+        return this.connectionManager.testConnection();
+      default:
+        return { success: false, error: "Unsupported extension action" };
+    }
+  }
+
   setupMessageHandler() {
     this.connectionManager.handleMessage = async (event) => {
-      const msg = JSON.parse(event.data);
+      const parsed = safeParseServerMessage(event.data);
 
-      try {
-        console.error("[WS] message received:", msg.type, msg);
-      } catch {}
-
-      try {
-        if (msg.type === "registered" && msg.role === "extension") {
-          console.error("[WS] Registered ACK from server");
-          return;
+      if (!parsed.success) {
+        console.error("Rejected invalid server protocol message", parsed.error);
+        const id = candidateRequestId(event.data);
+        if (id) {
+          this.connectionManager.sendProtocolMessage(
+            createErrorResponse(
+              id,
+              "INVALID_REQUEST",
+              "Server request does not match mcpX protocol version 1",
+              false
+            )
+          );
         }
+        return;
+      }
 
-        console.error("About to route message type:", msg.type);
-        // Route messages to appropriate handlers
-        switch (msg.type) {
-          // Navigation
-          case "open-tab":
-            await this.navigationHandler.handleOpenTab(msg);
-            break;
-          case "close-tab":
-            await this.navigationHandler.handleCloseTab(msg);
-            break;
-          case "tab-back":
-            await this.navigationHandler.handleTabBack(msg);
-            break;
-          case "tab-forward":
-            await this.navigationHandler.handleTabForward(msg);
-            break;
+      const message = parsed.data;
+      console.error("[WS] protocol message received:", message.type, message);
 
-          // Interaction
-          case "tab-click":
-            await this.interactionHandler.handleClick(msg);
-            break;
-          case "hover":
-            await this.interactionHandler.handleHover(msg);
-            break;
-          case "type-text":
-            await this.interactionHandler.handleTypeText(msg);
-            break;
-          case "scroll":
-            console.error(
-              "Background.js routing scroll message to interactionHandler"
-            );
-            console.error(
-              "InteractionHandler exists:",
-              !!this.interactionHandler
-            );
-            console.error(
-              "handleScroll method exists:",
-              !!this.interactionHandler?.handleScroll
-            );
-            await this.interactionHandler.handleScroll(msg);
-            console.error("handleScroll method completed");
-            break;
+      if (message.type === "hello-ack") {
+        await this.connectionManager.handleRegistrationAcknowledgement(message);
+        if (message.accepted) {
+          console.error(
+            `[WS] Registered with server ${message.serverVersion} using protocol ${message.protocolVersion}`
+          );
+        } else {
+          console.error("[WS] Registration rejected", message.error);
+        }
+        return;
+      }
 
-          // Utility
-          case "wait":
-            await this.utilityHandler.handleWait(msg);
-            break;
-          case "press-key":
-            await this.utilityHandler.handlePressKey(msg);
-            break;
-          case "screenshot":
-            await this.utilityHandler.handleScreenshot(msg);
-            break;
-          case "console-logs":
-            await this.utilityHandler.handleConsoleLogs(msg);
-            break;
+      if (message.type === "pair-result") {
+        await this.connectionManager.handleAutomaticPairingResult(message);
+        return;
+      }
 
-          // Snapshot
-          case "snapshot":
-            await this.snapshotHandler.handleSnapshot(msg);
-            break;
+      if (message.type === "ping") {
+        this.connectionManager.sendProtocolMessage(
+          createHeartbeatMessage("pong", message.timestamp)
+        );
+        return;
+      }
 
-          default:
-            console.warn("Unknown message type:", msg.type);
+      if (message.type === "pong") {
+        this.connectionManager.handlePong(message.timestamp);
+        return;
+      }
+
+      if (message.type === "response") {
+        console.error("[WS] Protocol error from server", message.error);
+        return;
+      }
+
+      if (message.type === "cancel") {
+        markRequestCancelled(message.id);
+        this.tabSessionManager.cancelExternal(message.id);
+        console.warn(`[WS] Cancellation recorded for ${message.id}`);
+        return;
+      }
+
+      const request = {
+        ...message.params,
+        requestId: message.id,
+      };
+
+      try {
+        const result = await this.methodRegistry.dispatch(message.method, request);
+        if (
+          result !== undefined &&
+          !consumeRequestCancellation(message.id)
+        ) {
+          this.connectionManager.sendProtocolMessage(
+            createSuccessResponse(message.id, result)
+          );
         }
       } catch (error) {
-        console.error("Error handling message:", error);
-        console.error("Error stack:", error.stack);
+        if (consumeRequestCancellation(message.id)) {
+          return;
+        }
+        console.error("Error handling request:", error);
+        const code = PROTOCOL_ERROR_CODES.has(error?.code)
+          ? error.code
+          : "INTERNAL_ERROR";
+        this.connectionManager.sendProtocolMessage(
+          createErrorResponse(
+            message.id,
+            code,
+            error instanceof Error ? error.message : String(error),
+            false,
+            error?.details
+          )
+        );
       }
     };
   }
 
-  // Auto-connect on startup
-  initialize() {
+  async initialize() {
     console.log("Extension manager initialized");
-
-    // Auto-connect after a short delay
-    setTimeout(() => {
-      this.connectionManager.connect();
-    }, 1000);
+    await this.consoleMonitor.restore();
+    await this.connectionManager.initialize();
   }
 }
 
-// Initialize the extension manager
 const extensionManager = new ExtensionManager();
-extensionManager.initialize();
+extensionManager.initialize().catch((error) => {
+  console.error("Failed to initialize extension connection", error);
+});

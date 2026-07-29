@@ -1,17 +1,9 @@
-export interface ExtensionRequest {
-  type: string;
-  requestId: string;
-  [key: string]: any;
-}
-
-export interface ExtensionResponse {
-  type: string;
-  requestId: string;
-  success: boolean;
-  result?: any;
-  error?: string;
-  [key: string]: any;
-}
+export type {
+  ErrorResponseMessage as ExtensionErrorResponse,
+  RequestMessage as ExtensionRequest,
+  ResponseMessage as ExtensionResponse,
+  SuccessResponseMessage as ExtensionSuccessResponse,
+} from "@rpx_/mcpx-protocol";
 
 export interface TabInfo {
   id: number;

@@ -1,20 +1,27 @@
 import { z } from "zod";
+import type { BrowserRequestOptions } from "../browser-request-broker.js";
 import { makeExtensionRequest } from "../utils/helpers.js";
 
 export const backToolSchema = {
-  tabId: z.number().optional(),
+  tabId: z.number().int().positive().optional(),
 };
 
 export const forwardToolSchema = {
-  tabId: z.number().optional(),
+  tabId: z.number().int().positive().optional(),
 };
 
-export async function goBack({ tabId }: { tabId?: number }) {
-  return await makeExtensionRequest("tab-back", { tabId });
+export async function goBack(
+  { tabId }: { tabId?: number },
+  options: BrowserRequestOptions = {}
+) {
+  return await makeExtensionRequest("tab-back", { tabId }, options);
 }
 
-export async function goForward({ tabId }: { tabId?: number }) {
-  return await makeExtensionRequest("tab-forward", { tabId });
+export async function goForward(
+  { tabId }: { tabId?: number },
+  options: BrowserRequestOptions = {}
+) {
+  return await makeExtensionRequest("tab-forward", { tabId }, options);
 }
 
 export const backToolDef = {
