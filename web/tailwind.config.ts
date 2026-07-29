@@ -11,8 +11,13 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui"],
-        mono: ["Fira Code", "ui-monospace", "SFMono-Regular"],
+        sans: ["Open Runde", "ui-sans-serif", "system-ui"],
+        display: [
+          "Lastik Variable Variable Regular",
+          "Georgia",
+          "serif",
+        ],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular"],
       },
     },
   },
