@@ -26,13 +26,7 @@ browser session.
   terminal.
 
 ## How it works
-
-```mermaid
-flowchart LR
-    Agent["AI application"] -->|"MCP over stdio"| Server["mcpX local server"]
-    Server -->|"Authenticated loopback connection"| Extension["Chrome extension"]
-    Extension --> Browser["Your browser tabs"]
-```
+![Screenshot](image.png)
 
 The AI application starts the mcpX server as a local child process. The server
 exposes MCP tools and listens only on your computer for the Chrome extension.
