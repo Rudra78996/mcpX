@@ -2,8 +2,13 @@ import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { source } from "@/lib/source";
 import Link from "next/link";
 import Image from "next/image";
+import type { ReactNode } from "react";
 
-export default function Layout({ children }: LayoutProps<"/docs">) {
+interface DocumentationLayoutProps {
+  children: ReactNode;
+}
+
+export default function Layout({ children }: DocumentationLayoutProps) {
   return (
     <DocsLayout
       tree={source.pageTree}

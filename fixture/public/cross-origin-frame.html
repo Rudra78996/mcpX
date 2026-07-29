@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cross-origin fixture</title>
+    <style>
+      body { margin: 0; padding: 18px; font: 15px/1.5 system-ui, sans-serif; color: #3f1d30; background: #ffe9f0; }
+      button { border: 1px solid #b52f66; border-radius: 7px; padding: 8px 12px; color: #fff; background: #b52f66; cursor: pointer; }
+      output { display: block; margin-top: 12px; font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <strong>Cross-origin document</strong>
+    <p>This frame is served from a second loopback port.</p>
+    <button id="cross-origin-button" data-testid="cross-origin-button">Run frame action</button>
+    <output id="cross-origin-output" data-testid="cross-origin-output">idle</output>
+    <script>
+      document.querySelector("#cross-origin-button").addEventListener("click", () => {
+        document.querySelector("#cross-origin-output").value = "cross-origin-clicked";
+        parent.postMessage({ type: "mcpx-cross-origin-clicked" }, "*");
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+---
+title: Architecture
+description: How MCP clients, the local server, Chrome extension, and page agent work together.
+icon: Workflow
+---
+
+## Runtime flow
+
+```text
+MCP client
+   │ stdio
+   ▼
+mcpX MCP server
+   │ authenticated loopback WebSocket
+   ▼
+Chrome extension service worker
+   ├── tabs/navigation
+   ├── screenshots + console through Chrome Debugger
+   └── persistent runtime port
+          ▼
+       page agent
+          ├── semantic snapshots and locators
+          ├── click/hover
+          ├── text/keyboard/select
+          └── scroll/wait
+```
+
+The MCP client starts the npm server over stdio. The server exposes tools and
+uses one central request broker to correlate concurrent requests, timeouts,
+cancellation, disconnects, and typed extension responses.
+
+The extension maintains one authenticated WebSocket connection to the
+loopback-only server. Automatic pairing is limited to the official or an
+explicitly configured development extension ID. The pairing credential is
+stored locally by the extension and is not printed during normal startup.
+
+## Why there is a page agent
+
+Manifest V3 service workers cannot directly access page DOM. DOM tools inject a
+small isolated-world page agent only when needed and communicate over a
+persistent Chrome runtime port. A tab session owns pending requests and a
+document generation.
+
+Semantic element references include that generation. Navigation invalidates
+old references, preventing a stale reference from silently targeting a
+different element.
+
+## Debugger ownership
+
+Screenshots and console monitoring require Chrome’s debugger API.
+
+- Console monitoring attaches only after `console-start`.
+- Screenshots reuse a debugger session owned by mcpX.
+- Screenshots detach only sessions they attached.
+- A debugger owned by DevTools or another extension returns
+  `DEBUGGER_UNAVAILABLE`.
+
+Chrome cannot provide console events that occurred before monitoring started.
+
+## Packages
+
+- `protocol/` — versioned messages, methods, errors, and JSON Schema.
+- `server/` — npm MCP server, broker, WebSocket registration, and tools.
+- `extension/` — Manifest V3 extension and page agent.
+- `fixture/` — deterministic React acceptance application.
+- `tests/` — unit, integration, broker, and real-Chrome tests.
+- `docs/` — documentation site.
+- `web/` — product website and privacy page.
+
+The fixture is intentionally public source: it is the reproducible acceptance
+environment for browser behaviors that cannot be tested reliably against
+third-party websites.

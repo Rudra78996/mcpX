@@ -1,0 +1,83 @@
+---
+title: Tool reference
+description: Supported mcpX browser tools, inputs, outputs, and limitations.
+icon: Wrench
+---
+
+## Tabs and history
+
+- `tabs-list` — list tabs across Chrome windows.
+- `tab-current` — get the active tab.
+- `tab-activate` — activate a tab and optionally focus its window.
+- `tab-navigate` — navigate an explicit tab to HTTP or HTTPS.
+- `open-tab` / `close-tab` — create and close explicit tabs.
+- `tab-back` / `tab-forward` — move through browser history.
+
+Chrome-internal, extension, file, data, and view-source targets are restricted.
+
+## Page understanding
+
+- `snapshot` — bounded semantic elements with roles, names, states, bounds,
+  context, and generation-scoped references.
+- `resolve-element` — resolve by `ref`, `testId`, CSS `selector`,
+  `role`/`name`, or visible `text`.
+
+Ambiguous locators require `nth` or a more specific locator. References expire
+after document generation changes.
+
+## Interaction and input
+
+- `tab-click` — one click.
+- `double-click` — two clicks and one double-click event.
+- `hover` — move over a rendered target.
+- `type-text` — replace, append, clear, or insert into editable controls.
+- `press-key` — safe page-level keyboard behavior.
+- `select-option` — select native option values and dispatch `input` plus
+  `change`.
+
+Hidden, disabled, detached, obstructed, zero-sized, ambiguous, and missing
+targets return typed errors. Browser-owned shortcuts such as Ctrl+L are not
+synthetically invoked.
+
+## Movement and synchronization
+
+- `tab-scroll` — window/container movement or target `into-view`.
+- `wait` — bounded time, element-state, or navigation waits.
+
+Waits support cancellation. Timeout and cancellation clean up the matching
+page-agent request.
+
+## Images
+
+`screenshot` captures an explicit tab as native MCP PNG or JPEG image content.
+It supports viewport/full-page mode, JPEG quality, pixel/byte limits, actual
+encoded dimensions, and state-restoration metadata.
+
+## Console
+
+1. `console-start`
+2. reproduce behavior
+3. `console-logs`
+4. optionally `console-clear`
+5. `console-stop`
+
+Captured sources are console API, browser log, runtime exception, and
+unhandled rejection. Filters include level, source, timestamp, text, and
+limit. Storage is bounded and reports evicted entries.
+
+Only events emitted after `console-start` are available.
+
+## Errors
+
+Tool failures include:
+
+- `tool` — method that failed;
+- `target` — sanitized tab/locator fields;
+- typed `code`;
+- `retryable`;
+- structured `details` when supplied by the extension.
+
+Common codes include `INVALID_REQUEST`, `TAB_NOT_FOUND`, `RESTRICTED_PAGE`,
+`ELEMENT_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `ELEMENT_NOT_INTERACTABLE`,
+`UNSUPPORTED_OPERATION`, `IMAGE_TOO_LARGE`, `NAVIGATION_FAILED`, `TIMEOUT`,
+`DEBUGGER_UNAVAILABLE`, `DISCONNECTED`, and `CANCELLED`.

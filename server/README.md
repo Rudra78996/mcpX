@@ -1,38 +1,55 @@
 # @rpx_/mcpx
 
-A reusable and CLI-accessible Model Context Protocol (MCP) server for mcpX.
+Local Model Context Protocol server for the mcpX Chrome extension.
 
-## Installation
+## Run
 
-```sh
-npm install @rpx_/mcpx
+```bash
+npx -y @rpx_/mcpx@latest
 ```
 
-## Usage as a Library
+Configure an MCP client:
 
-```js
-import { createServer, startServer } from '@rpx_/mcpx';
-
-// Programmatically create and start the server
-startServer();
+```json
+{
+  "mcpServers": {
+    "browser-mcpx": {
+      "command": "npx",
+      "args": ["-y", "@rpx_/mcpx@latest"]
+    }
+  }
+}
 ```
 
-## Usage as a CLI
+The MCP client starts the server over stdio. The Chrome extension connects to
+the loopback browser-control WebSocket and pairs automatically when its ID is
+trusted.
 
-After installing globally or linking:
+For an unpacked development extension:
 
-```sh
-npx @rpx_/mcpx
+```bash
+MCPX_EXTENSION_ID=<extension-id> npx -y @rpx_/mcpx@latest
 ```
 
-## Features
-- Exposes an MCP server with a sample "get x factor" tool
-- Usable as both a library and a CLI
+## Pairing recovery
+
+Normal startup does not print credentials. Show the local pairing token only
+when manual recovery is required:
+
+```bash
+npx -y @rpx_/mcpx@latest pairing-token show
+```
 
 ## Development
 
-- Build: `npm run build`
-- Publish: `npm publish --access public`
+From the repository root:
 
-## License
-ISC
+```bash
+npm run build --workspace @rpx_/mcpx
+npm run inspector
+npm run check
+npm run test:chrome
+```
+
+See the root README for architecture, repository commands, tools, limitations,
+CI, and release validation.

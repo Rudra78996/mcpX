@@ -12,32 +12,52 @@ If you run into issues with Browser MCP, try the following steps:
 
 - **Reload the extension**:  
   Go to `chrome://extensions/`, turn the extension off and on, or click **Reload**.
-- **Remove and re-add**:  
-  If reloading doesn’t work, remove the extension and install it again.
-- **Reconnect**:  
-  Disconnect from your MCP client and connect again to refresh the session.
+- **Development build**: Load `extension/dist`, not the source directory.
+- **Reconnect**: Disconnect in the popup, then select **Connect browser** again.
 
-### Server Issues
+### Debugger unavailable
 
-- **Check running process**:  
-  The server typically runs on port `3000`. If it’s already in use, the server may fail to start.
-- **Kill the process**:  
-  Find and stop the process running on port `3000`.
+Screenshots and console monitoring use Chrome’s debugger API. Close DevTools
+for the target tab and stop any other debugger extension, then retry.
 
-On Linux/macOS:
+### Console history is missing
+
+Start `console-start` before reproducing the problem. Chrome does not expose
+earlier console history through the extension debugger API.
+
+### Stale element reference
+
+Take a new `snapshot` after navigation. References from the previous document
+intentionally return `ELEMENT_NOT_FOUND`.
+
+### Server issues
+
+The server prefers port `3000`. If another application owns it, mcpX
+automatically selects the first available port through `3010`, and the
+extension discovers that port without user configuration.
+
+If every port in the range is occupied, inspect the listeners. On Linux/macOS:
 
 ```bash
-  lsof -i :3000
-  kill -9 <PID>
+lsof -nP -iTCP:3000-3010 -sTCP:LISTEN
 ```
 
 On Windows:
 
 ```bash
-netstat -ano | findstr :3000
-taskkill /PID <PID> /F
+netstat -ano | findstr "3000 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010"
 ```
 
-After restarting the server and extension, try running your automation commands again.
+Do not run two mcpX server processes for the same browser. Stop the stale mcpX
+process or restart it from your MCP application. If you set `MCPX_PORT`
+explicitly, that override is strict and an occupied port produces a clear
+startup error instead of selecting another port.
 
-📬 Questions? Contact us at **[contact@mcpx.tech](mailto:contact@mcpx.tech)**.
+### Full diagnosis
+
+```bash
+npm run check
+npm run test:chrome
+```
+
+Questions? Contact us at **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**.

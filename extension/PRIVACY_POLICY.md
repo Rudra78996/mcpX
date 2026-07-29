@@ -1,52 +1,78 @@
-# Privacy Policy for mcpX Browser Automation Extension
+# Privacy Policy for mcpX Browser Automation
 
-**Effective Date:** January 1, 2025
+**Effective date:** July 28, 2026
 
 ## Overview
-mcpX Browser Automation Extension ("we", "our", or "the extension") is committed to protecting your privacy. This privacy policy explains how our extension handles information.
 
-## Information We Collect
-### Automatically Collected Information
-- **No Personal Data**: This extension does not collect, store, or transmit any personal information.
-- **No Browsing History**: We do not track, record, or store your browsing history or website visits.
-- **No User Analytics**: We do not use any analytics services or tracking mechanisms.
+mcpX connects a user-selected MCP client to Chrome through a server running on
+the user’s computer. The extension does not include advertising, analytics, or
+third-party tracking.
 
-### Local Data Storage
-- **Connection Settings**: The extension stores your WebSocket server connection preferences locally on your device.
-- **Extension State**: Basic extension state (connected/disconnected status) is stored locally.
+## Data processed during tool use
 
-## How We Use Information
-- **Connection Management**: Local storage is used solely to maintain connection state with your mcpX server.
-- **No External Transmission**: No data is sent to external servers except your configured mcpX server.
+At the user or MCP client’s request, mcpX may process:
 
-## Data Sharing and Disclosure
-- **No Third Parties**: We do not share any information with third parties.
-- **No Analytics Services**: We do not use Google Analytics or similar services.
-- **No Advertising Networks**: We do not integrate with advertising platforms.
+- tab URLs, titles, and navigation state;
+- semantic page text and element metadata;
+- text entered into pages and interaction results;
+- screenshots;
+- console messages, runtime exceptions, and stack information.
 
-## Your mcpX Server Communication
-- **Local Network Only**: The extension communicates only with your locally configured mcpX server.
-- **WebSocket Connection**: Uses secure WebSocket connections to your specified localhost server.
-- **User-Controlled**: All server communication is initiated and controlled by you.
+This data is returned to the connected local MCP server and MCP client so the
+requested browser operation can be completed. It may contain personal or
+sensitive information from the page being automated. Users should connect only
+MCP clients they trust.
 
-## Data Security
-- **Local Storage**: All data remains on your device.
-- **No Cloud Storage**: We do not store any data in cloud services.
-- **Secure Connections**: Uses secure WebSocket protocols when available.
+## Local storage
 
-## Children's Privacy
-This extension does not knowingly collect information from children under 13 years of age.
+The extension stores:
 
-## Changes to This Privacy Policy
-We may update this privacy policy from time to time. Changes will be posted in the extension's documentation.
+- server connection configuration;
+- a local pairing credential;
+- connection/disconnection preference;
+- bounded active console-monitor state in Chrome session storage.
 
-## Contact Information
-For questions about this privacy policy, please contact:
-- GitHub: https://github.com/Rudra78996/mcpX
-- Email: [Your contact email]
+The extension does not create a browsing-history database. Chrome may retain
+ordinary browser history independently of mcpX.
 
-## Data Deletion
-Since we don't collect personal data, there is no personal data to delete. Local extension data can be removed by uninstalling the extension.
+## Network communication
 
----
-*This extension is designed with privacy-first principles and minimal data handling.*
+The extension connects to the mcpX server on loopback (`127.0.0.1`). Local
+WebSocket traffic uses authenticated `ws://`; it is not TLS-encrypted. The
+server must not be exposed through a public interface, tunnel, or proxy.
+
+mcpX does not intentionally send browser data to an mcpX-operated cloud
+service. A separately installed MCP client may have its own data handling and
+privacy policy.
+
+## Chrome permissions
+
+- `tabs` and `activeTab` target and report browser tabs.
+- `scripting` injects the on-demand page agent.
+- `<all_urls>` permits user-requested automation on ordinary web pages.
+- `debugger` enables explicit screenshots and console monitoring.
+- `storage` preserves local pairing, preferences, and session recovery.
+
+Chrome-internal and other restricted URLs are rejected.
+
+## Data sharing
+
+mcpX does not sell data or share it with advertisers. Browser data is delivered
+only through the user-configured local MCP connection. Any onward processing by
+the MCP client is controlled by that client and user.
+
+## Deletion
+
+Use **Forget pairing** in the popup to remove the saved pairing credential.
+Uninstalling the extension removes its Chrome-managed local and session
+storage. Stop the local server to end browser-control communication.
+
+## Changes
+
+Material policy changes will be published with the extension documentation and
+release notes.
+
+## Contact
+
+- Repository: https://github.com/Rudra78996/mcpX
+- Issues: https://github.com/Rudra78996/mcpX/issues

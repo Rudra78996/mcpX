@@ -1,6 +1,6 @@
 {
   "name": "@rpx_/mcpx",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A reusable and CLI-accessible Model Context Protocol (MCP) server for mcpX.",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -20,10 +20,12 @@
     "src/"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "node scripts/clean.mjs && npm run build --workspace @rpx_/mcpx-protocol && tsc",
+    "typecheck": "npm run build --workspace @rpx_/mcpx-protocol && tsc --noEmit",
+    "lint": "npm run typecheck",
     "start": "npm run build && node dist/index.js",
     "mcp": "node dist/index.js ",
-    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "inspect": "npm run build && mcp-inspector node dist/index.js",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -39,13 +41,14 @@
   "license": "ISC",
   "type": "module",
   "engines": {
-    "node": ">=18.18"
+    "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.15.1",
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@rpx_/mcpx-protocol": "1.2.0",
     "express": "^5.1.0",
-    "ws": "^8.18.3",
-    "zod": "^3.25.76"
+    "ws": "8.21.1",
+    "zod": "4.4.3"
   },
   "repository": {
     "type": "git",

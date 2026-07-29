@@ -1,293 +1,303 @@
-const connectBtn = document.getElementById("connectBtn");
-const disconnectBtn = document.getElementById("disconnectBtn");
-const statusEl = document.getElementById("status");
-const statusDot = document.getElementById("statusDot");
+const elements = {
+  autoPair: document.getElementById("autoPairBtn"),
+  disconnect: document.getElementById("disconnectBtn"),
+  docs: document.getElementById("docsBtn"),
+  docsLink: document.getElementById("docsLinkBtn"),
+  extensionVersion: document.getElementById("extensionVersion"),
+  feedback: document.getElementById("feedback"),
+  footerState: document.getElementById("footerState"),
+  footerVersion: document.getElementById("footerVersion"),
+  forgetPairing: document.getElementById("forgetPairingBtn"),
+  form: document.getElementById("pairingForm"),
+  github: document.getElementById("githubBtn"),
+  pair: document.getElementById("pairBtn"),
+  port: document.getElementById("portInput"),
+  primaryAction: document.getElementById("primaryActionBtn"),
+  privacy: document.getElementById("privacyBtn"),
+  protocolVersion: document.getElementById("protocolVersion"),
+  serverVersion: document.getElementById("serverVersion"),
+  statusDot: document.getElementById("statusDot"),
+  test: document.getElementById("testBtn"),
+  toggleToken: document.getElementById("toggleTokenBtn"),
+  token: document.getElementById("tokenInput"),
+};
 
-connectBtn.addEventListener("click", () => {
-  chrome.runtime.sendMessage({ action: "connect" });
-});
+let currentState = {
+  status: "Not configured",
+  configured: false,
+  port: 3000,
+  hasPairingToken: false,
+  reconnectAttempt: 0,
+  maxReconnectAttempts: 5,
+};
 
-disconnectBtn.addEventListener("click", () => {
-  chrome.runtime.sendMessage({ action: "disconnect" });
-});
+function stateClass(status) {
+  return status.toLowerCase().replaceAll(" ", "-");
+}
 
-function setButtonForStatus(status) {
-  const connectBtnText = connectBtn.querySelector(".btn-text");
-  const disconnectBtnText = disconnectBtn.querySelector(".btn-text");
+function setFeedback(message, kind = "") {
+  elements.feedback.textContent = message;
+  elements.feedback.className = `feedback ${kind}`.trim();
+}
 
-  if (status === "Connected") {
-    connectBtn.style.display = "none";
-    disconnectBtn.style.display = "flex";
-  } else if (status.startsWith("Reconnecting") || status === "Connecting") {
-    if (connectBtnText) {
-      connectBtnText.textContent =
-        status === "Connecting" ? "Connecting..." : "Reconnecting...";
+function setBusy(button, busy, label) {
+  button.disabled = busy;
+  if (busy) button.textContent = label;
+}
+
+function render(state) {
+  currentState = { ...currentState, ...state };
+  const status = currentState.status || "Disconnected";
+  const connected = status === "Connected";
+  const inProgress = ["Connecting", "Pairing", "Reconnecting"].includes(status);
+  const blocked = [
+    "Authentication failed",
+    "Incompatible version",
+    "Server unavailable",
+  ].includes(status);
+
+  elements.statusDot.className = `status-dot ${stateClass(status)}`;
+  elements.statusDot.title = status;
+
+  if (document.activeElement !== elements.port) {
+    elements.port.value = String(currentState.port || 3000);
+  }
+  elements.token.required = !currentState.hasPairingToken;
+  elements.token.placeholder = currentState.hasPairingToken
+    ? "Leave empty to keep saved token"
+    : "Enter recovery token";
+
+  elements.primaryAction.disabled = connected || inProgress;
+  elements.primaryAction.className = `primary-button${
+    connected ? " connected" : blocked ? " error" : ""
+  }`;
+  elements.primaryAction.textContent = connected
+    ? "Browser connected"
+    : status === "Reconnecting"
+    ? `Reconnecting ${currentState.reconnectAttempt || 1}/${
+        currentState.maxReconnectAttempts
+      }...`
+    : status === "Pairing"
+    ? "Pairing..."
+    : status === "Connecting"
+    ? "Connecting..."
+    : currentState.configured &&
+      status !== "Authentication failed" &&
+      status !== "Incompatible version"
+    ? "Reconnect browser"
+    : "Connect browser";
+
+  elements.autoPair.disabled = connected || inProgress;
+  elements.autoPair.textContent = currentState.configured
+    ? "Discover and pair again"
+    : "Discover and pair";
+  elements.disconnect.classList.toggle("hidden", !(connected || inProgress));
+  elements.forgetPairing.classList.toggle(
+    "hidden",
+    !currentState.configured
+  );
+  elements.test.disabled = !connected;
+
+  elements.extensionVersion.textContent =
+    currentState.extensionVersion || "—";
+  elements.serverVersion.textContent = currentState.serverVersion || "—";
+  elements.protocolVersion.textContent =
+    currentState.serverProtocolVersion ??
+    currentState.protocolVersion ??
+    "—";
+  elements.footerVersion.textContent = currentState.extensionVersion
+    ? `v${currentState.extensionVersion}`
+    : "v—";
+  elements.footerState.textContent = connected
+    ? "Ready"
+    : inProgress
+    ? "Connecting"
+    : "Offline";
+  elements.footerState.className = connected
+    ? "ready"
+    : inProgress
+    ? "working"
+    : "offline";
+}
+
+async function sendMessage(action, payload = {}) {
+  const response = await chrome.runtime.sendMessage({ action, ...payload });
+  if (!response) {
+    throw new Error("The extension service worker did not respond");
+  }
+  return response;
+}
+
+function selectedPort() {
+  const port = Number(elements.port.value || currentState.port || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("Enter a valid port between 1 and 65535.");
+  }
+  return port;
+}
+
+async function pairAutomatically(button) {
+  try {
+    const port = selectedPort();
+    setBusy(button, true, "Discovering...");
+    setFeedback("");
+    const response = await sendMessage("autoPair", { port });
+    render(response);
+    if (!response.success) {
+      throw new Error(response.error || "Unable to find the local mcpX server");
     }
-    connectBtn.disabled = true;
-    connectBtn.style.display = "flex";
-    disconnectBtn.style.display = "none";
+  } catch (error) {
+    setFeedback(error.message || String(error), "error");
+  } finally {
+    render(currentState);
+  }
+}
+
+async function connectToSavedServer(button) {
+  setBusy(button, true, "Connecting...");
+  setFeedback("");
+  try {
+    const response = await sendMessage("connect");
+    render(response);
+    if (!response.success) {
+      throw new Error(response.error || "Unable to connect");
+    }
+  } catch (error) {
+    setFeedback(error.message || String(error), "error");
+  } finally {
+    render(currentState);
+  }
+}
+
+elements.primaryAction.addEventListener("click", async () => {
+  const requiresPairing =
+    !currentState.configured ||
+    currentState.status === "Authentication failed" ||
+    currentState.status === "Incompatible version";
+
+  if (requiresPairing) {
+    await pairAutomatically(elements.primaryAction);
   } else {
-    if (connectBtnText) {
-      connectBtnText.textContent = "Connect";
+    await connectToSavedServer(elements.primaryAction);
+  }
+});
+
+elements.autoPair.addEventListener("click", () =>
+  pairAutomatically(elements.autoPair)
+);
+
+elements.form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setFeedback("");
+
+  try {
+    const port = selectedPort();
+    const pairingToken = elements.token.value.trim();
+    if (
+      !currentState.hasPairingToken &&
+      (pairingToken.length < 16 || pairingToken.length > 512)
+    ) {
+      throw new Error("The pairing token must contain 16–512 characters.");
     }
-    connectBtn.disabled = false;
-    connectBtn.style.display = "flex";
-    disconnectBtn.style.display = "none";
+
+    setBusy(elements.pair, true, "Pairing...");
+    const response = await sendMessage("pair", { port, pairingToken });
+    render(response);
+    if (!response.success) {
+      throw new Error(response.error || "Unable to pair with this token");
+    }
+    elements.token.value = "";
+  } catch (error) {
+    setFeedback(error.message || String(error), "error");
+  } finally {
+    render(currentState);
   }
+});
+
+elements.forgetPairing.addEventListener("click", async () => {
+  setFeedback("");
+  try {
+    const response = await sendMessage("forgetPairing");
+    render(response);
+    elements.token.value = "";
+    setFeedback("Saved pairing removed.", "success");
+  } catch (error) {
+    setFeedback(error.message || String(error), "error");
+  }
+});
+
+elements.disconnect.addEventListener("click", async () => {
+  setFeedback("");
+  try {
+    const response = await sendMessage("disconnect");
+    render(response);
+    setFeedback("Automatic reconnection paused.", "success");
+  } catch (error) {
+    setFeedback(error.message || String(error), "error");
+  }
+});
+
+elements.test.addEventListener("click", async () => {
+  setBusy(elements.test, true, "Testing...");
+  setFeedback("");
+  try {
+    const response = await sendMessage("testConnection");
+    if (!response.success) {
+      throw new Error(response.error || "Connection test failed");
+    }
+    setFeedback(`Connection healthy (${response.latencyMs} ms).`, "success");
+  } catch (error) {
+    setFeedback(error.message || String(error), "error");
+  } finally {
+    render(currentState);
+  }
+});
+
+elements.toggleToken.addEventListener("click", () => {
+  const showing = elements.token.type === "text";
+  elements.token.type = showing ? "password" : "text";
+  elements.toggleToken.textContent = showing ? "Show" : "Hide";
+  elements.toggleToken.setAttribute(
+    "aria-label",
+    showing ? "Show pairing token" : "Hide pairing token"
+  );
+});
+
+function openDocumentation() {
+  chrome.tabs.create({
+    url: "https://docs.mcpx.rudrx.cloud/docs/welcome",
+    active: true,
+  });
 }
 
-function renderStatus(status) {
-  let normalized = status === "Disconnected" ? "Disconnected" : status;
-  let cssClass = status.toLowerCase();
+elements.docs.addEventListener("click", openDocumentation);
+elements.docsLink.addEventListener("click", openDocumentation);
 
-  // Handle reconnecting status specially
-  if (status.startsWith("Reconnecting")) {
-    cssClass = "reconnecting";
-    normalized = "Reconnecting...";
-  } else if (status === "Failed") {
-    cssClass = "failed";
-    normalized = "Connection failed";
-  } else if (status === "Connected") {
-    cssClass = "connected";
-    normalized = "Connected";
-  }
+elements.privacy.addEventListener("click", () => {
+  chrome.tabs.create({
+    url: "https://mcpx.rudrx.cloud/privacy",
+    active: true,
+  });
+});
 
-  // Update pill classes
-  statusEl.className = `status-pill visually-hidden ${cssClass}`;
-
-  // Update header status dot
-  if (statusDot) {
-    statusDot.className = `status-dot ${cssClass}`;
-    statusDot.setAttribute("title", normalized);
-    statusDot.setAttribute("aria-label", normalized);
-  }
-
-  // Update status text within the status pill
-  const statusText = statusEl.querySelector(".status-text");
-  if (statusText) {
-    statusText.textContent = normalized;
-  }
-
-  // Sync button state
-  setButtonForStatus(status);
-}
-
-// Initialize status when popup opens
-document.addEventListener("DOMContentLoaded", () => {
-  chrome.runtime.sendMessage({ action: "getStatus" }, (response) => {
-    renderStatus(response?.status || "Disconnected");
+elements.github.addEventListener("click", () => {
+  chrome.tabs.create({
+    url: "https://github.com/Rudra78996/mcpX",
+    active: true,
   });
 });
 
 chrome.runtime.onMessage.addListener((message) => {
   if (message.action === "status") {
-    renderStatus(message.status);
+    render(message);
   }
 });
 
-// Add event listeners for secondary action buttons
-document.addEventListener("DOMContentLoaded", () => {
-  // Test button functionality
-  const testBtn = document.querySelector('button[title="Test Connection"]');
-  if (testBtn) {
-    testBtn.addEventListener("click", testConnection);
-  }
-
-  // Logs button functionality
-  const logsBtn = document.querySelector('button[title="View Logs"]');
-  if (logsBtn) {
-    logsBtn.addEventListener("click", viewLogs);
-  }
-
-  // Help button functionality
-  const helpBtn = document.querySelector(
-    'button[title="Help & Documentation"]'
-  );
-  if (helpBtn) {
-    helpBtn.addEventListener("click", showHelp);
-  }
-
-  // Footer links functionality
-  const docsLink = document.querySelector('a[title="Documentation"]');
-  if (docsLink) {
-    docsLink.addEventListener("click", (e) => {
-      e.preventDefault();
-      chrome.tabs.create({
-        url: "https://github.com/Rudra78996/mcpX#readme",
-        active: true,
-      });
-    });
-  }
-
-  const githubLink = document.querySelector('a[title="GitHub Repository"]');
-  if (githubLink) {
-    githubLink.addEventListener("click", (e) => {
-      e.preventDefault();
-      chrome.tabs.create({
-        url: "https://github.com/Rudra78996/mcpX",
-        active: true,
-      });
-    });
-  }
-});
-
-// Test Connection Function
-async function testConnection() {
-  const testBtn = document.querySelector('button[title="Test Connection"]');
-  const testLabel = testBtn.querySelector(".btn-label");
-  const originalText = testLabel.textContent;
-
-  // Show testing state
-  testLabel.textContent = "Testing...";
-  testBtn.disabled = true;
-
+document.addEventListener("DOMContentLoaded", async () => {
   try {
-    // Send test ping to background script
-    const startTime = Date.now();
-    const response = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ action: "testConnection" }, resolve);
-    });
-    const responseTime = Date.now() - startTime;
-
-    // Show result
-    if (response && response.success) {
-      testLabel.textContent = `✓ ${responseTime}ms`;
-      setTimeout(() => {
-        testLabel.textContent = originalText;
-        testBtn.disabled = false;
-      }, 2000);
-    } else {
-      testLabel.textContent = "✗ Failed";
-      setTimeout(() => {
-        testLabel.textContent = originalText;
-        testBtn.disabled = false;
-      }, 2000);
-    }
+    render(await sendMessage("getStatus"));
   } catch (error) {
-    testLabel.textContent = "✗ Error";
-    setTimeout(() => {
-      testLabel.textContent = originalText;
-      testBtn.disabled = false;
-    }, 2000);
+    render({ status: "Server unavailable" });
+    setFeedback(error.message || String(error), "error");
   }
-}
-
-// View Logs Function
-function viewLogs() {
-  // Open browser console for extension debugging
-  if (chrome.tabs) {
-    chrome.tabs.create({
-      url: "chrome://extensions/?id=" + chrome.runtime.id,
-      active: true,
-    });
-  } else {
-    // Fallback: show logs in popup (for testing)
-    showLogsOverlay();
-  }
-}
-
-// Show logs overlay in popup
-function showLogsOverlay() {
-  // Create logs overlay
-  const overlay = document.createElement("div");
-  overlay.className = "logs-overlay";
-  overlay.innerHTML = `
-    <div class="logs-content">
-      <div class="logs-header">
-        <h3>Connection Logs</h3>
-        <button class="close-logs">×</button>
-      </div>
-      <div class="logs-body">
-        <div class="log-entry">
-          <span class="log-time">${new Date().toLocaleTimeString()}</span>
-          <span class="log-level success">INFO</span>
-          <span class="log-message">Extension loaded successfully</span>
-        </div>
-        <div class="log-entry">
-          <span class="log-time">${new Date().toLocaleTimeString()}</span>
-          <span class="log-level">${
-            statusEl.classList.contains("connected") ? "INFO" : "WARN"
-          }</span>
-          <span class="log-message">WebSocket ${
-            statusEl.classList.contains("connected")
-              ? "connected to"
-              : "disconnected from"
-          } localhost:3000</span>
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-
-  // Close logs when clicking X or overlay
-  overlay.querySelector(".close-logs").addEventListener("click", () => {
-    document.body.removeChild(overlay);
-  });
-
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) {
-      document.body.removeChild(overlay);
-    }
-  });
-}
-
-// Show Help Function
-function showHelp() {
-  // Open documentation website
-  if (chrome.tabs) {
-    chrome.tabs.create({
-      url: "https://github.com/Rudra78996/mcpX#readme",
-      active: true,
-    });
-  } else {
-    // Fallback: show help overlay
-    showHelpOverlay();
-  }
-}
-
-// Show help overlay in popup
-function showHelpOverlay() {
-  const overlay = document.createElement("div");
-  overlay.className = "help-overlay";
-  overlay.innerHTML = `
-    <div class="help-content">
-      <div class="help-header">
-        <h3>mcpX Help</h3>
-        <button class="close-help">×</button>
-      </div>
-      <div class="help-body">
-        <div class="help-section">
-          <h4>🚀 Quick Start</h4>
-          <p>1. Click "Connect to Server" to establish WebSocket connection</p>
-          <p>2. Server must be running on localhost:3000</p>
-          <p>3. Use MCP tools to automate browser actions</p>
-        </div>
-        <div class="help-section">
-          <h4>🔧 Troubleshooting</h4>
-          <p>• Ensure server is running: <code>npm start</code></p>
-          <p>• Check firewall settings for port 3000</p>
-          <p>• Try refreshing the extension</p>
-        </div>
-        <div class="help-section">
-          <h4>📚 Documentation</h4>
-          <p><a href="#" class="help-link">GitHub Repository</a></p>
-          <p><a href="#" class="help-link">API Documentation</a></p>
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-
-  // Close help when clicking X or overlay
-  overlay.querySelector(".close-help").addEventListener("click", () => {
-    document.body.removeChild(overlay);
-  });
-
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) {
-      document.body.removeChild(overlay);
-    }
-  });
-}
+});

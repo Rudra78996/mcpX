@@ -1,0 +1,21 @@
+{
+  "name": "@mcpx/extension",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Chrome extension for mcpX browser automation.",
+  "type": "module",
+  "scripts": {
+    "build": "npm run build --workspace @rpx_/mcpx-protocol && node scripts/build.mjs",
+    "check": "node --check popup.js && node --check src/background.js && node --check src/page-agent.js && node --check src/handlers/navigation.js && node --check src/handlers/console-monitor.js && node --check src/handlers/screenshot.js && node --check src/handlers/native-input.js && node --check src/routing/method-registry.js && node --check src/routing/create-method-registry.js && node --check src/routing/page-agent-router.js && node --check src/sessions/page-access.js && node --check src/sessions/tab-session-manager.js && node --check src/page-agent/element-store.js && node --check src/page-agent/locator-engine.js && node --check src/page-agent/interaction-engine.js && node --check src/page-agent/input-engine.js && node --check src/page-agent/selection-engine.js && node --check src/page-agent/keyboard-engine.js && node --check src/page-agent/scroll-engine.js && node --check src/page-agent/wait-engine.js && node --check src/utils/connection.js && node --check src/utils/dom.js",
+    "lint": "npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@rpx_/mcpx-protocol": "1.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

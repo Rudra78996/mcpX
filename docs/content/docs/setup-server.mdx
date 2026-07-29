@@ -8,8 +8,9 @@ icon: Server
 
 ### Node.js
 
-You need [**Node.js**](https://nodejs.org/) (v18 or higher) installed to use the Browser MCPX server.  
-Node.js comes bundled with **npm**, which is also required.
+You need [**Node.js**](https://nodejs.org/) v20 or higher for the published
+server. Repository development and the pinned Inspector require Node.js
+22.7.5 or newer. Node.js includes npm.
 
 Verify installation:
 
@@ -29,7 +30,7 @@ Add the MCP server configuration to an AI application that supports MCP.
 - Windsurf
 - VS Code
 
-## Each application requires adding the mcpX configuration in its MCP settings.
+Each application requires adding the mcpX configuration in its MCP settings.
 
 ## Cursor Server config
 
@@ -50,6 +51,23 @@ Add the MCP server configuration to an AI application that supports MCP.
 
 Continue with [**Set up extension**](/docs/setup-extension) to connect the MCP server to your browser.
 
+## Test tools locally
+
+Repository contributors can launch the official MCP Inspector playground:
+
+```bash
+npm run inspector
+```
+
+The Inspector starts its own mcpX server and opens a local UI where tools can
+be listed and called. Stop any other mcpX process first; an unrelated
+application may continue using port `3000` because mcpX can select a free port
+through `3010`. The local Inspector dependency requires Node.js 22.7.5 or
+newer.
+
+Repository commands, test layers, and release validation are documented in
+the root README.
+
 ---
 
-📬 Questions? Contact us at **[contact@mcpx.tech](mailto:contact@mcpx.tech)**.
+Questions? Contact us at **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**.

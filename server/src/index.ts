@@ -1,29 +1,31 @@
 #!/usr/bin/env node
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { browserRequestBroker } from "./browser-runtime.js";
 import { startServer as startMcpServer } from "./mcp.js";
-import httpBridgeServer from "./server.js";
-import fs from "fs";
-import path from "path";
-import os from "os";
-import { createServer } from "http";
+import {
+  closeBrowserControlRuntime,
+  listenForBrowserConnections,
+} from "./server-lifecycle.js";
+import {
+  loadRuntimeServerConfiguration,
+  OFFICIAL_CHROME_EXTENSION_ID,
+} from "./server-config.js";
+import { createBrowserControlServer } from "./server.js";
 
-// Port configuration
-const DEFAULT_PORT = 3000;
-const PORT_RANGE_START = 3001;
-const PORT_RANGE_END = 3010;
-
-// Function to get port file path
 function getPortFilePath(): string {
-  const portDir = path.join(os.tmpdir(), "mcpx");
-  if (!fs.existsSync(portDir)) {
-    fs.mkdirSync(portDir, { recursive: true });
+  const portDirectory = path.join(os.tmpdir(), "mcpx");
+  if (!fs.existsSync(portDirectory)) {
+    fs.mkdirSync(portDirectory, { recursive: true });
   }
-  return path.join(portDir, "server-port.json");
+  return path.join(portDirectory, "server-port.json");
 }
 
-// Function to write port info
-function writePortInfo(port: number): void {
+function writePortInfo(host: string, port: number): void {
   const portInfo = {
+    host,
     port,
     pid: process.pid,
     timestamp: Date.now(),
@@ -32,102 +34,154 @@ function writePortInfo(port: number): void {
 
   try {
     fs.writeFileSync(getPortFilePath(), JSON.stringify(portInfo, null, 2));
-    console.error(`📝 Port info written to: ${getPortFilePath()}`);
+    console.error(`Port information written to ${getPortFilePath()}`);
   } catch (error) {
-    console.error("❌ Failed to write port info:", error);
+    console.error("Failed to write port information:", error);
   }
 }
 
-// Function to clean up port file on exit
-function cleanupPortFile(): void {
+function cleanupOwnedPortFile(): void {
   try {
     const portFilePath = getPortFilePath();
-    if (fs.existsSync(portFilePath)) {
-      fs.unlinkSync(portFilePath);
-      console.error("🧹 Port file cleaned up");
+    if (!fs.existsSync(portFilePath)) {
+      return;
     }
+    const portInfo = JSON.parse(fs.readFileSync(portFilePath, "utf8")) as {
+      pid?: number;
+    };
+    if (portInfo.pid !== process.pid) {
+      return;
+    }
+    fs.unlinkSync(portFilePath);
+    console.error("Port information removed");
   } catch (error) {
-    console.error("⚠️ Failed to cleanup port file:", error);
+    console.error("Failed to remove port information:", error);
   }
 }
 
-// Function to check if port is available
-function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const testServer = createServer();
+async function startServers(): Promise<void> {
+  const serverConfiguration = loadRuntimeServerConfiguration();
+  const browserControlRuntime = createBrowserControlServer({
+    pairingToken: serverConfiguration.pairingToken,
+    extensionId: serverConfiguration.extensionId,
+    broker: browserRequestBroker,
+  });
+  const mcpRuntime = await startMcpServer();
+  let shutdownPromise: Promise<void> | null = null;
 
-    testServer
-      .listen(port, () => {
-        testServer.close(() => {
-          resolve(true);
-        });
-      })
-      .on("error", () => {
-        resolve(false);
-      });
+  const shutdown = (reason: string, exitCode = 0): Promise<void> => {
+    if (shutdownPromise) {
+      return shutdownPromise;
+    }
+    shutdownPromise = (async () => {
+      console.error(`Shutting down mcpX: ${reason}`);
+      await Promise.allSettled([
+        closeBrowserControlRuntime(browserControlRuntime),
+        mcpRuntime.server.close(),
+      ]);
+      cleanupOwnedPortFile();
+      process.exitCode = exitCode;
+    })();
+    return shutdownPromise;
+  };
+
+  const exitAfterShutdown = (reason: string, exitCode = 0) => {
+    void shutdown(reason, exitCode).finally(() => process.exit(exitCode));
+  };
+
+  process.once("SIGINT", () => exitAfterShutdown("received SIGINT"));
+  process.once("SIGTERM", () => exitAfterShutdown("received SIGTERM"));
+  process.stdin.once("end", () =>
+    exitAfterShutdown("MCP client closed stdio")
+  );
+  process.stdin.once("close", () =>
+    exitAfterShutdown("MCP client closed stdin")
+  );
+
+  try {
+    const selectedPort = await listenForBrowserConnections(
+      browserControlRuntime.server,
+      {
+        host: serverConfiguration.host,
+        preferredPort: serverConfiguration.port,
+        portExplicitlyConfigured:
+          serverConfiguration.portExplicitlyConfigured,
+      }
+    );
+
+    browserControlRuntime.server.on("error", (error) => {
+      console.error("Browser connection server error:", error);
+      exitAfterShutdown("browser connection server failed", 1);
+    });
+
+    console.error("MCP server started");
+    console.error(
+      `Browser connection server listening on ws://${serverConfiguration.host}:${selectedPort}`
+    );
+    if (
+      !serverConfiguration.portExplicitlyConfigured &&
+      selectedPort !== serverConfiguration.port
+    ) {
+      console.error(
+        `Default port ${serverConfiguration.port} was occupied; selected port ${selectedPort}`
+      );
+    }
+    if (serverConfiguration.pairingTokenPath) {
+      console.error(
+        serverConfiguration.pairingTokenGenerated
+          ? "Generated a local pairing credential"
+          : "Loaded the local pairing credential"
+      );
+      console.error(
+        `Pairing credential file: ${serverConfiguration.pairingTokenPath}`
+      );
+    } else {
+      console.error("Using MCPX_PAIRING_TOKEN from the environment");
+    }
+    console.error(
+      "Use Connect browser in the extension; no terminal token is required"
+    );
+    console.error(
+      "Recovery only: run `mcpx pairing-token show` to display the credential"
+    );
+    if (serverConfiguration.extensionId) {
+      console.error(
+        `Restricted to Chrome extension ${serverConfiguration.extensionId}`
+      );
+    } else {
+      console.error(
+        `Automatic pairing trusts Chrome Web Store extension ${OFFICIAL_CHROME_EXTENSION_ID}`
+      );
+    }
+    writePortInfo(serverConfiguration.host, selectedPort);
+  } catch (error) {
+    await shutdown("startup failed", 1);
+    throw error;
+  }
+}
+
+function handleUtilityCommand(): boolean {
+  const [command, action] = process.argv.slice(2);
+  if (command !== "pairing-token") {
+    return false;
+  }
+  if (action !== "show") {
+    console.error("Usage: mcpx pairing-token show");
+    process.exitCode = 1;
+    return true;
+  }
+
+  const configuration = loadRuntimeServerConfiguration();
+  process.stdout.write(`${configuration.pairingToken}\n`);
+  return true;
+}
+
+if (!handleUtilityCommand()) {
+  startServers().catch((error) => {
+    console.error(
+      "Failed to start mcpX:",
+      error instanceof Error ? error.message : String(error)
+    );
+    process.exit(1);
   });
 }
-
-// Function to find available port
-async function findAvailablePort(): Promise<number> {
-  // Try default port first
-  if (await isPortAvailable(DEFAULT_PORT)) {
-    return DEFAULT_PORT;
-  }
-
-  console.error(
-    `⚠️ Port ${DEFAULT_PORT} is occupied, trying fallback ports...`
-  );
-
-  // Try fallback ports
-  for (let port = PORT_RANGE_START; port <= PORT_RANGE_END; port++) {
-    if (await isPortAvailable(port)) {
-      console.error(`✅ Found available port: ${port}`);
-      return port;
-    }
-  }
-
-  throw new Error(
-    `No available ports found in range ${DEFAULT_PORT}, ${PORT_RANGE_START}-${PORT_RANGE_END}`
-  );
-}
-
-// Start servers with dynamic port selection
-async function startServers() {
-  try {
-    // Start MCP Server first
-    await startMcpServer();
-    console.error("🔧 MCP Server started successfully");
-
-    // Find and start HTTP server on available port
-    const port = await findAvailablePort();
-
-    httpBridgeServer.listen(port, () => {
-      console.error(`🌐 HTTP Bridge Server started on port ${port}`);
-      writePortInfo(port);
-
-      // Setup cleanup handlers
-      process.on("SIGINT", () => {
-        console.error("\n🛑 Received SIGINT, shutting down gracefully...");
-        cleanupPortFile();
-        process.exit(0);
-      });
-
-      process.on("SIGTERM", () => {
-        console.error("\n🛑 Received SIGTERM, shutting down gracefully...");
-        cleanupPortFile();
-        process.exit(0);
-      });
-
-      process.on("exit", () => {
-        cleanupPortFile();
-      });
-    });
-  } catch (error) {
-    console.error("❌ Failed to start servers:", error);
-    process.exit(1);
-  }
-}
-
-// Start the application
-startServers();

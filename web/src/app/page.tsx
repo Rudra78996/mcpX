@@ -7,7 +7,6 @@ import { WordRotate } from "@/components/ui/word-rotate";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Marquee } from "@/components/magicui/marquee";
 import HeroButton from "@/components/heroButton";
 import {
   Accordion,
@@ -20,9 +19,7 @@ import {
   Zap,
   Globe,
   Shield,
-  ArrowRight,
   MousePointer,
-  Code2,
   Terminal,
   Sparkles,
   Upload,
@@ -88,6 +85,56 @@ export default function Home() {
           <Shield className="h-32 w-32 text-emerald-500/20" />
         </div>
       ),
+    },
+  ];
+
+  const toolGroups = [
+    {
+      name: "Navigate",
+      description:
+        "Choose an exact tab, move between pages, and manage browser history.",
+      Icon: Globe,
+      tools: [
+        "tabs-list",
+        "tab-current",
+        "tab-activate",
+        "tab-navigate",
+        "open-tab",
+        "close-tab",
+        "tab-back",
+        "tab-forward",
+      ],
+    },
+    {
+      name: "Interact",
+      description:
+        "Work with page controls using semantic locators instead of coordinates.",
+      Icon: MousePointer,
+      tools: [
+        "tab-click",
+        "double-click",
+        "hover",
+        "type-text",
+        "select-option",
+        "press-key",
+        "tab-scroll",
+      ],
+    },
+    {
+      name: "Inspect",
+      description:
+        "Understand page state, wait for changes, and collect visual or console evidence.",
+      Icon: Terminal,
+      tools: [
+        "snapshot",
+        "resolve-element",
+        "wait",
+        "screenshot",
+        "console-start",
+        "console-logs",
+        "console-clear",
+        "console-stop",
+      ],
     },
   ];
 
@@ -176,7 +223,7 @@ export default function Home() {
               >
               <Link
                 target="_blank"
-                href="http://docs.mcpx.tech/docs/welcome"
+                href="https://docs.mcpx.rudrx.cloud/docs/welcome"
                 aria-label="Open documentation"
                 className="flex items-center gap-2"
               >
@@ -370,8 +417,8 @@ export default function Home() {
                         <h3 className="font-semibold mb-2">Recent Activity</h3>
                         <div className="space-y-2 text-sm text-muted-foreground">
                           <div>✓ Tested 5 websites successfully</div>
-                          <div>⚡ Captured 18 console errors</div>
-                          <div>📊 Generated 3 performance reports</div>
+                          <div>Captured 18 console errors</div>
+                          <div>Generated 3 performance reports</div>
                         </div>
                       </div>
                     </div>
@@ -420,172 +467,74 @@ export default function Home() {
       </section>
 
       {/* Tools Section */}
-      <section className="relative px-4 py-24 bg-muted/30">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center">
-            <Badge variant="secondary" className="mb-4">
-              <MousePointer className="mr-2 h-3 w-3 text-yellow-500" />
-              TOOLS
-            </Badge>
-            <TextAnimate
-              animation="blurIn"
-              className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl"
-              as="h2"
-            >
-              Every tool you need
-            </TextAnimate>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Browser automation made simple
+      <section
+        id="tools"
+        className="relative border-y bg-white px-4 py-28 sm:px-6"
+      >
+        <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-medium tracking-wide text-muted-foreground">
+              Browser toolset
+            </p>
+            <h2 className="mt-3 text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
+              One connection. Complete browser control.
+            </h2>
+            <p className="mx-auto mt-5 max-w-xl text-pretty text-lg leading-8 text-muted-foreground">
+              A focused set of MCP tools for navigation, interaction, and
+              browser-level evidence.
             </p>
           </div>
 
-          <div className="mt-16">
-            <Marquee pauseOnHover className="[--duration:40s]">
-              {[
-                // Navigation & History Tools
-                {
-                  name: "open-tab",
-                  description:
-                    "Open new browser tabs with URLs and focus control",
-                  icon: Globe,
-                  category: "📱 Navigation",
-                  color: "blue",
-                },
-                {
-                  name: "tab-back",
-                  description: "Navigate back in browser history",
-                  icon: ArrowRight,
-                  category: "📱 Navigation",
-                  color: "blue",
-                },
-                {
-                  name: "tab-forward",
-                  description: "Navigate forward in browser history",
-                  icon: ArrowRight,
-                  category: "📱 Navigation",
-                  color: "blue",
-                },
+          <div className="mt-14 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_24px_70px_-48px_rgba(24,24,27,0.45)]">
+            <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50/80 px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="text-sm font-medium text-zinc-700">
+                  mcpX browser tools
+                </span>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-xs text-zinc-500">
+                <span>23 tools</span>
+                <span className="h-3 w-px bg-zinc-300" />
+                <span>protocol v1</span>
+              </div>
+            </div>
 
-                // Interaction & Scrolling Tools
-                {
-                  name: "tab-click",
-                  description:
-                    "Click elements using CSS selectors with timeout support",
-                  icon: MousePointer,
-                  category: "🖱️ Interaction",
-                  color: "green",
-                },
-                {
-                  name: "hover",
-                  description:
-                    "Hover over elements to trigger interactive states",
-                  icon: MousePointer,
-                  category: "🖱️ Interaction",
-                  color: "green",
-                },
-                {
-                  name: "tab-scroll",
-                  description:
-                    "Scroll pages or elements (up, down, left, right, top, bottom)",
-                  icon: ArrowRight,
-                  category: "🖱️ Interaction",
-                  color: "green",
-                },
-
-                // Input & Keyboard Tools
-                {
-                  name: "type-text",
-                  description:
-                    "Type text into input fields with configurable delay",
-                  icon: Code2,
-                  category: "⌨️ Input",
-                  color: "purple",
-                },
-                {
-                  name: "press-key",
-                  description:
-                    "Simulate keyboard shortcuts with modifier key support",
-                  icon: Terminal,
-                  category: "⌨️ Input",
-                  color: "purple",
-                },
-
-                // Capture & Monitoring Tools
-                {
-                  name: "screenshot",
-                  description:
-                    "Capture full-page or viewport screenshots (PNG/JPEG)",
-                  icon: Chrome,
-                  category: "📸 Capture",
-                  color: "orange",
-                },
-                {
-                  name: "snapshot",
-                  description:
-                    "Get DOM snapshots with interactive element detection",
-                  icon: Globe,
-                  category: "📸 Capture",
-                  color: "orange",
-                },
-                {
-                  name: "console-logs",
-                  description:
-                    "Retrieve browser console logs with level filtering",
-                  icon: Terminal,
-                  category: "📸 Capture",
-                  color: "orange",
-                },
-
-                // Utility & Timing Tools
-                {
-                  name: "wait",
-                  description:
-                    "Wait for time, elements, or navigation with timeout control",
-                  icon: Zap,
-                  category: "⏱️ Utility",
-                  color: "red",
-                },
-              ].map((tool, idx) => (
-                <div
-                  key={idx}
-                  className="mx-4 flex w-80 items-center gap-4 rounded-xl border bg-background p-6 shadow-lg hover:shadow-xl transition-shadow"
+            <div className="grid md:grid-cols-3">
+              {toolGroups.map(({ name, description, Icon, tools }, index) => (
+                <article
+                  key={name}
+                  className={`flex min-h-full flex-col p-6 sm:p-8 ${
+                    index > 0 ? "border-t border-zinc-200 md:border-l md:border-t-0" : ""
+                  }`}
                 >
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-lg ${
-                      tool.color === "blue"
-                        ? "bg-blue-100 text-blue-600"
-                        : tool.color === "green"
-                        ? "bg-green-100 text-green-600"
-                        : tool.color === "purple"
-                        ? "bg-purple-100 text-purple-600"
-                        : tool.color === "orange"
-                        ? "bg-orange-100 text-orange-600"
-                        : "bg-red-100 text-red-600"
-                    }`}
-                  >
-                    <tool.icon className="h-6 w-6" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700">
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-semibold text-foreground">
-                        {tool.name}
-                      </h4>
-                      <span className="text-xs text-muted-foreground">
-                        {tool.category}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {tool.description}
-                    </p>
+                  <h3 className="mt-5 text-lg font-semibold tracking-tight text-zinc-950">
+                    {name}
+                  </h3>
+                  <p className="mt-2 min-h-[72px] text-sm leading-6 text-zinc-600">
+                    {description}
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {tools.map((tool) => (
+                      <code
+                        key={tool}
+                        className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 font-mono text-[11px] font-medium text-zinc-700 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-100"
+                      >
+                        {tool}
+                      </code>
+                    ))}
                   </div>
-                </div>
+                  <div className="mt-auto pt-7 text-xs font-medium text-zinc-400">
+                    {String(index + 1).padStart(2, "0")} /{" "}
+                    {String(toolGroups.length).padStart(2, "0")}
+                  </div>
+                </article>
               ))}
-            </Marquee>
+            </div>
           </div>
-
-          {/* Gradient overlays for smooth edges */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-1/6 bg-gradient-to-r from-muted/30"></div>
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-1/6 bg-gradient-to-l from-muted/30"></div>
         </div>
       </section>
 

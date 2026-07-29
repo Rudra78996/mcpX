@@ -1,57 +1,150 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css" />
-    <title>Browser MCPX</title>
+    <title>Browser mcpX</title>
   </head>
   <body>
-    <div class="container">
-      <div class="header">
-        <div class="header-title">
-          <img class="header-icon" src="public/icons8-click-96.png" alt="icon" />
-          <span class="header-text">Browser mcpX</span>
-          <span id="statusDot" class="status-dot disconnected" aria-hidden="true"></span>
-        </div>
-        <div class="header-actions">
-          <button class="settings-btn" type="button" title="Help & Documentation">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark-icon lucide-circle-question-mark"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <span id="status" class="status-pill disconnected visually-hidden"><span class="status-text visually-hidden">Disconnected</span></span>
-
-      <div class="actions-section">
-        <div class="primary-actions center">
-          <button id="connectBtn" class="btn btn-neutral btn-lg btn-wide" type="button">
-            <span class="btn-text">Connect</span>
-          </button>
-          <button id="disconnectBtn" class="btn btn-danger btn-lg btn-wide" type="button" style="display: none;">
-            <span class="btn-text">Disconnect</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="footer">
-        <div class="footer-content">
-          <div class="footer-left">
-            <span class="version">v1.1.0</span>
-            <span class="divider">•</span>
-            <span class="status-indicator" id="globalStatus">Ready</span>
-          </div>
-          <div class="footer-right">
-            <a href="https://mcpx-docs.vercel.app/docs" target="_blank" class="footer-link" title="Documentation">Docs</a>
-            <a href="https://mcpx-docs.vercel.app/privacy" target="_blank" class="footer-link" title="Privacy Policy">Privacy</a>
-            <a href="https://github.com/Rudra78996/mcpX" target="_blank" class="footer-link" title="GitHub Repository">GitHub</a>
+    <main class="app-shell">
+      <header class="header">
+        <div class="brand">
+          <svg
+            class="brand-mark"
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="5" y="6" width="27" height="21" rx="3"></rect>
+            <path d="M5 12h27"></path>
+            <circle cx="9" cy="9" r="1" class="solid"></circle>
+            <circle cx="13" cy="9" r="1" class="solid"></circle>
+            <path d="m18 20 15 7-7 2-3 7z" class="cursor"></path>
+          </svg>
+          <div class="brand-copy">
+            <div class="brand-title">
+              <h1>Browser mcpX</h1>
+              <span id="statusDot" class="status-dot" aria-hidden="true"></span>
+            </div>
+            <p>Local AI browser bridge</p>
           </div>
         </div>
-      </div>
-    </div>
+        <button
+          id="docsBtn"
+          class="help-button"
+          type="button"
+          aria-label="Open documentation"
+          title="Documentation"
+        >
+          ?
+        </button>
+      </header>
+
+      <section class="connection" aria-live="polite">
+        <button id="primaryActionBtn" class="primary-button" type="button">
+          Connect browser
+        </button>
+        <p id="feedback" class="feedback" role="status"></p>
+      </section>
+
+      <details class="advanced">
+        <summary>
+          <span>
+            <strong>Advanced options</strong>
+            <small>Port, pairing and diagnostics</small>
+          </span>
+        </summary>
+
+        <div class="advanced-content">
+          <section class="settings-block">
+            <label class="field">
+              <span>Preferred server port</span>
+              <input
+                id="portInput"
+                name="port"
+                type="number"
+                min="1"
+                max="65535"
+                inputmode="numeric"
+                value="3000"
+                required
+              />
+            </label>
+            <p class="field-help">
+              Automatic discovery checks this port first, then ports 3000–3010.
+            </p>
+            <button id="autoPairBtn" class="secondary-button" type="button">
+              Discover and pair again
+            </button>
+          </section>
+
+          <form id="pairingForm" class="settings-block" novalidate>
+            <label class="field">
+              <span>Manual recovery token</span>
+              <div class="token-field">
+                <input
+                  id="tokenInput"
+                  name="pairingToken"
+                  type="password"
+                  minlength="16"
+                  maxlength="512"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Enter token"
+                />
+                <button
+                  id="toggleTokenBtn"
+                  class="show-button"
+                  type="button"
+                  aria-label="Show pairing token"
+                >
+                  Show
+                </button>
+              </div>
+            </label>
+            <button id="pairBtn" class="secondary-button" type="submit">
+              Pair with token
+            </button>
+          </form>
+
+          <section class="settings-block diagnostics">
+            <button id="testBtn" class="secondary-button" type="button" disabled>
+              Test connection
+            </button>
+            <button id="disconnectBtn" class="secondary-button hidden" type="button">
+              Disconnect
+            </button>
+            <button
+              id="forgetPairingBtn"
+              class="danger-button hidden"
+              type="button"
+            >
+              Forget pairing
+            </button>
+          </section>
+
+          <section class="versions" aria-label="Version details">
+            <span>Extension <strong id="extensionVersion">—</strong></span>
+            <span>Server <strong id="serverVersion">—</strong></span>
+            <span>Protocol <strong id="protocolVersion">—</strong></span>
+          </section>
+        </div>
+      </details>
+
+      <footer class="footer">
+        <div class="footer-status">
+          <span id="footerVersion">v—</span>
+          <span aria-hidden="true">·</span>
+          <strong id="footerState">Checking</strong>
+        </div>
+        <nav aria-label="mcpX links">
+          <button id="docsLinkBtn" class="text-button" type="button">Docs</button>
+          <button id="privacyBtn" class="text-button" type="button">Privacy</button>
+          <button id="githubBtn" class="text-button" type="button">GitHub</button>
+        </nav>
+      </footer>
+    </main>
 
     <script src="popup.js"></script>
   </body>

@@ -1,78 +1,95 @@
 import { z } from "zod";
-import {
-  makeExtensionRequest,
-  sanitizeSelector,
-  createErrorResponse,
-} from "../utils/helpers.js";
+import type { BrowserRequestOptions } from "../browser-request-broker.js";
+import { makeExtensionRequest } from "../utils/helpers.js";
 
-export const clickToolSchema = {
-  selector: z.string().min(1),
-  tabId: z.number().optional(),
-  timeoutMs: z.number().optional().default(5000),
+const locatorSchema = {
+  ref: z.string().min(1).optional(),
+  selector: z.string().min(1).optional(),
+  testId: z.string().min(1).optional(),
+  role: z.string().min(1).optional(),
+  name: z.string().min(1).optional(),
+  text: z.string().min(1).optional(),
+  exact: z.boolean().optional().default(true),
+  nth: z.number().int().nonnegative().optional(),
+  tabId: z.number().int().positive().optional(),
+  timeoutMs: z.number().int().positive().max(120_000).optional().default(5000),
 };
 
-export const hoverToolSchema = {
-  selector: z.string().min(1),
-  tabId: z.number().optional(),
-  timeoutMs: z.number().optional().default(5000),
-};
+export const clickToolSchema = locatorSchema;
+export const doubleClickToolSchema = locatorSchema;
+export const hoverToolSchema = locatorSchema;
 
-export async function clickElement({
-  selector,
-  tabId,
-  timeoutMs,
-}: {
-  selector: string;
+export interface InteractionLocator {
+  ref?: string;
+  selector?: string;
+  testId?: string;
+  role?: string;
+  name?: string;
+  text?: string;
+  exact?: boolean;
+  nth?: number;
   tabId?: number;
   timeoutMs?: number;
-}) {
-  if (!selector || selector.trim().length === 0) {
-    return createErrorResponse("Selector parameter cannot be empty");
-  }
-
-  const sanitizedSelector = sanitizeSelector(selector);
-
-  return await makeExtensionRequest("tab-click", {
-    selector: sanitizedSelector,
-    tabId,
-    timeoutMs: timeoutMs ?? 5000,
-  });
 }
 
-export async function hoverElement({
-  selector,
-  tabId,
-  timeoutMs,
-}: {
-  selector: string;
-  tabId?: number;
-  timeoutMs?: number;
-}) {
-  if (!selector || selector.trim().length === 0) {
-    return createErrorResponse("Selector parameter cannot be empty");
-  }
+function requestInteraction(
+  method: "tab-click" | "double-click" | "hover",
+  args: InteractionLocator,
+  options: BrowserRequestOptions,
+) {
+  return makeExtensionRequest(
+    method,
+    Object.fromEntries(
+      Object.entries({
+        ...args,
+        timeoutMs: args.timeoutMs ?? 5000,
+      }).filter(([, value]) => value !== undefined),
+    ),
+    { ...options, timeoutMs: args.timeoutMs ?? 5000 },
+  );
+}
 
-  const sanitizedSelector = sanitizeSelector(selector);
+export function clickElement(
+  args: InteractionLocator,
+  options: BrowserRequestOptions = {},
+) {
+  return requestInteraction("tab-click", args, options);
+}
 
-  return await makeExtensionRequest("hover", {
-    selector: sanitizedSelector,
-    tabId,
-    timeoutMs: timeoutMs ?? 5000,
-  });
+export function doubleClickElement(
+  args: InteractionLocator,
+  options: BrowserRequestOptions = {},
+) {
+  return requestInteraction("double-click", args, options);
+}
+
+export function hoverElement(
+  args: InteractionLocator,
+  options: BrowserRequestOptions = {},
+) {
+  return requestInteraction("hover", args, options);
 }
 
 export const clickToolDef = {
   name: "tab-click",
   description:
-    "Click an element in the current tab by CSS selector. Optionally pass tabId.",
+    "Click exactly once using a snapshot reference or semantic locator. Optionally pass tabId.",
   schema: clickToolSchema,
   handler: clickElement,
+};
+
+export const doubleClickToolDef = {
+  name: "double-click",
+  description:
+    "Double-click exactly once using a snapshot reference or semantic locator.",
+  schema: doubleClickToolSchema,
+  handler: doubleClickElement,
 };
 
 export const hoverToolDef = {
   name: "hover",
   description:
-    "Hover over an element in the current tab by CSS selector. Optionally pass tabId.",
+    "Hover using a snapshot reference or semantic locator. Optionally pass tabId.",
   schema: hoverToolSchema,
   handler: hoverElement,
 };

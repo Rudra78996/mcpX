@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BrowserRequestOptions } from "../browser-request-broker.js";
 import {
   makeExtensionRequest,
   validateUrl,
@@ -8,15 +9,18 @@ import {
 export const navigateToolSchema = {
   url: z.string().url(),
   active: z.boolean().optional().default(true),
+  windowId: z.number().int().positive().optional(),
 };
 
 export async function navigateToUrl({
   url,
   active,
+  windowId,
 }: {
   url: string;
   active?: boolean;
-}) {
+  windowId?: number;
+}, options: BrowserRequestOptions = {}) {
   if (!validateUrl(url)) {
     return createErrorResponse("Invalid URL provided");
   }
@@ -24,7 +28,8 @@ export async function navigateToUrl({
   return await makeExtensionRequest("open-tab", {
     url,
     active: active ?? true,
-  });
+    ...(windowId === undefined ? {} : { windowId }),
+  }, options);
 }
 
 export const navigationToolDef = {

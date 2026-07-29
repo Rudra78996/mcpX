@@ -19,9 +19,15 @@ export { clickToolDef, hoverToolDef } from "./interaction.js";
 
 // Text input tools
 export { typeTextToolDef } from "./text-input.js";
+export { selectOptionToolDef } from "./select-option.js";
 
 // Console tools
-export { consoleLogsToolDef } from "./console.js";
+export {
+  consoleStartToolDef,
+  consoleLogsToolDef,
+  consoleClearToolDef,
+  consoleStopToolDef,
+} from "./console.js";
 
 // Screenshot tools
 export { screenshotToolDef } from "./screenshot.js";
@@ -38,7 +44,13 @@ import { keyPressToolDef } from "./keyboard.js";
 import { snapshotToolDef } from "./snapshot.js";
 import { clickToolDef, hoverToolDef } from "./interaction.js";
 import { typeTextToolDef } from "./text-input.js";
-import { consoleLogsToolDef } from "./console.js";
+import { selectOptionToolDef } from "./select-option.js";
+import {
+  consoleStartToolDef,
+  consoleLogsToolDef,
+  consoleClearToolDef,
+  consoleStopToolDef,
+} from "./console.js";
 import { screenshotToolDef } from "./screenshot.js";
 import { scrollToolDef } from "./scroll.js";
 
@@ -67,9 +79,13 @@ export const allToolDefs = [
 
   // Text input
   typeTextToolDef,
+  selectOptionToolDef,
 
   // Console
+  consoleStartToolDef,
   consoleLogsToolDef,
+  consoleClearToolDef,
+  consoleStopToolDef,
 
   // Screenshot
   screenshotToolDef,
