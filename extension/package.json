@@ -1,6 +1,6 @@
 {
   "name": "@mcpx/extension",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Chrome extension for mcpX browser automation.",
   "type": "module",
@@ -13,7 +13,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@rpx_/mcpx-protocol": "1.2.0"
+    "@rpx_/mcpx-protocol": "1.2.1"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

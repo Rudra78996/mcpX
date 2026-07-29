@@ -1,6 +1,6 @@
 {
   "name": "@mcpx/browser-fixture",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Deterministic browser automation fixture for mcpX tool acceptance testing.",
   "type": "module",

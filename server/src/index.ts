@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { PRODUCT_VERSION } from "@rpx_/mcpx-protocol";
 import { browserRequestBroker } from "./browser-runtime.js";
 import { startServer as startMcpServer } from "./mcp.js";
 import {
@@ -162,6 +163,11 @@ async function startServers(): Promise<void> {
 
 function handleUtilityCommand(): boolean {
   const [command, action] = process.argv.slice(2);
+  if (command === "--version" || command === "-v" || command === "version") {
+    process.stdout.write(`${PRODUCT_VERSION}\n`);
+    return true;
+  }
+
   if (command !== "pairing-token") {
     return false;
   }

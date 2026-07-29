@@ -1,6 +1,6 @@
 {
   "name": "@rpx_/mcpx-protocol",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Shared, versioned wire protocol for the mcpX server and Chrome extension.",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "mcpx",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "mcpX monorepo for the MCP server, Chrome extension, documentation, and website.",
   "workspaces": [
