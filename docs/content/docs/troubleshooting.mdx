@@ -1,63 +1,78 @@
 ---
 title: Troubleshooting
-description: Common issues and solutions for MCPX browser automation.
-icon: AlertCircle
+description: Diagnose connection, tab, element, screenshot, and console problems in mcpX.
+icon: CircleAlert
 ---
 
-## Troubleshooting
+Start with the symptom below. Most connection problems resolve by restarting
+the MCP server from your AI client, then reconnecting the extension.
 
-If you run into issues with Browser MCP, try the following steps:
+## The extension cannot connect
 
-### Extension Issues
+1. Confirm mcpX appears as running in your AI client.
+2. Open the extension popup and select **Connect browser** again.
+3. Reload the extension from `chrome://extensions`.
+4. Restart the AI client so it launches a fresh server process.
 
-- **Reload the extension**:  
-  Go to `chrome://extensions/`, turn the extension off and on, or click **Reload**.
-- **Development build**: Load `extension/dist`, not the source directory.
-- **Reconnect**: Disconnect in the popup, then select **Connect browser** again.
+The server prefers port `3000` and automatically searches through `3010`. If
+every port is occupied, stop the stale process or application using the range.
 
-### Debugger unavailable
-
-Screenshots and console monitoring use Chrome’s debugger API. Close DevTools
-for the target tab and stop any other debugger extension, then retry.
-
-### Console history is missing
-
-Start `console-start` before reproducing the problem. Chrome does not expose
-earlier console history through the extension debugger API.
-
-### Stale element reference
-
-Take a new `snapshot` after navigation. References from the previous document
-intentionally return `ELEMENT_NOT_FOUND`.
-
-### Server issues
-
-The server prefers port `3000`. If another application owns it, mcpX
-automatically selects the first available port through `3010`, and the
-extension discovers that port without user configuration.
-
-If every port in the range is occupied, inspect the listeners. On Linux/macOS:
+macOS or Linux:
 
 ```bash
 lsof -nP -iTCP:3000-3010 -sTCP:LISTEN
 ```
 
-On Windows:
+Windows:
 
-```bash
+```powershell
 netstat -ano | findstr "3000 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010"
 ```
 
-Do not run two mcpX server processes for the same browser. Stop the stale mcpX
-process or restart it from your MCP application. If you set `MCPX_PORT`
-explicitly, that override is strict and an occupied port produces a clear
-startup error instead of selecting another port.
+Do not run two mcpX servers for the same browser. If you set `MCPX_PORT`, the
+port is strict and startup fails instead of selecting another one.
 
-### Full diagnosis
+## A tab cannot be found
 
-```bash
-npm run check
-npm run test:chrome
-```
+Tab IDs can change when tabs close or browser windows restart. Call `tabs-list`
+again and retry with the current ID.
 
-Questions? Contact us at **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**.
+## A page is restricted
+
+mcpX operates on ordinary HTTP and HTTPS pages. Chrome settings, extension
+pages, the Chrome Web Store, `file:`, `data:`, and other protected schemes may
+reject automation by design.
+
+## An element reference is stale
+
+Take a new `snapshot` after navigation or a large document update. References
+from the previous document generation intentionally return
+`ELEMENT_NOT_FOUND` rather than targeting a potentially different element.
+
+## A locator is ambiguous
+
+The locator matched more than one element. Add `nth`, use a stable test ID, or
+combine a role with an accessible name.
+
+## A screenshot or console call says debugger unavailable
+
+Close DevTools for the target tab and stop any other extension that attached a
+debugger, then retry. Chrome permits only one debugger owner for the tab.
+
+## Console history is empty
+
+Call `console-start` before reproducing the issue. Chrome does not provide past
+console events to the extension. When finished, call `console-stop` to release
+the debugger attachment.
+
+## Still stuck
+
+Open a [GitHub issue](https://github.com/Rudra78996/mcpX/issues) with:
+
+- Your operating system, Chrome version, Node.js version, and mcpX version
+- The MCP client you use
+- The tool name and typed error code
+- Minimal reproduction steps
+
+Remove pairing tokens, page contents, screenshots with personal data, cookies,
+and credentials before posting.

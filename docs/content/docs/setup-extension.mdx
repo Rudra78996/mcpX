@@ -1,55 +1,54 @@
 ---
-title: Set up extension
-description: Guide to installing and connecting the Browser MCPX extension.
+title: Connect the Chrome extension
+description: Install mcpX from the Chrome Web Store and pair it with the local server.
 icon: Puzzle
 ---
 
-## Install the extension
+The extension receives browser requests from the mcpX server and performs them
+in the tab you or your MCP client selects.
 
-Install the [**Browser MCPX extension**](https://chromewebstore.google.com/detail/fjbloajdmlfghkejmkgboceindianlge?utm_source=item-share-cb) from the Chrome Web Store (or your browser’s extension marketplace).
+## Install from the Chrome Web Store
 
----
+1. Open the [mcpX Chrome Web Store listing](https://chromewebstore.google.com/detail/fjbloajdmlfghkejmkgboceindianlge).
+2. Select **Add to Chrome** and approve the requested permissions.
+3. Open Chrome&apos;s extensions menu and pin mcpX to the toolbar.
 
-## Pin the extension
+## Connect to the local server
 
-For easy access, pin the Browser MCPX extension to your browser toolbar:
-
-1. Open the extensions menu in your browser.
-2. Locate **Browser MCPX**.
-3. Click the pin icon to keep it visible in the toolbar.
-
----
-
-## Connect the extension
-
-1. Click the **Browser MCPX** icon in the toolbar.
-2. Make sure the mcpX server is running.
+1. Make sure your AI client has started the mcpX MCP server.
+2. Open the mcpX extension popup.
 3. Select **Connect browser**.
 
-![Connect](../../public/extension-connect.png)
+![The mcpX extension showing the Connect browser control](../../public/extension-connect.png)
 
-The official extension is verified by its Chrome extension ID. The server
-grants a local credential directly to the extension, so you do not need to
-copy a token or select a port. The extension discovers the server on loopback,
-including when mcpX moves from port `3000` to a free port through `3010`.
-Future server launches reconnect automatically.
+The official extension discovers the active loopback port and receives a local
+pairing credential automatically. Normal setup does not require copying a token
+or choosing a port. Later server launches can reconnect with the saved pairing.
 
-For an unpacked development extension, start the server with its ID from
-`chrome://extensions`:
+## Connection states
+
+| State | Meaning |
+| --- | --- |
+| **Connected** | The extension is paired and ready to receive browser tools. |
+| **Searching** | The extension is checking the local discovery ports. |
+| **Disconnected** | No active local server connection exists. Start mcpX in your AI client and retry. |
+
+## Unpacked development extension
+
+If you intentionally loaded an unpacked extension, copy its ID from
+`chrome://extensions` and start the server with that explicit trust setting:
 
 ```bash
 MCPX_EXTENSION_ID=<unpacked-extension-id> npx @rpx_/mcpx@latest
 ```
 
-Manual token entry and port diagnostics remain available under **Advanced
-options**.
+Manual token and port controls are recovery options under **Advanced options**;
+they are not part of normal installation.
 
----
+## Disconnect or forget pairing
 
-## Next step
+- **Disconnect** ends the current connection but keeps the local pairing.
+- **Forget pairing** removes the saved credential and requires a new pairing.
+- Disabling or uninstalling the extension prevents further browser access.
 
-Continue with [**Start automating**](/docs/start-automating) to trigger actions and automate workflows using Browser MCPX.
-
----
-
-Questions? Contact us at **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**.
+Continue to [Run your first workflow](/docs/start-automating).

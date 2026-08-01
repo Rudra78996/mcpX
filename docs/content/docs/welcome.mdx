@@ -1,50 +1,64 @@
 ---
-title: Welcome
-description: Introduction to Browser MCPX and the basics of the Model Context Protocol (MCP).
-icon: Home
+title: Get started with mcpX
+description: Connect an MCP-compatible AI client to Chrome and run your first browser task.
+icon: Sparkles
 ---
 
-## Introduction
+mcpX gives an MCP-compatible AI client a controlled set of Chrome tools. It can
+inspect a page, navigate, click, type, wait for changes, capture screenshots,
+and collect console output through a server that runs on your computer.
 
-Welcome to **Browser MCPX** — an MCP server designed to automate your browser and extend the power of AI applications.
+## What you need
 
----
+- Chrome 120 or newer
+- Node.js 20 or newer
+- An MCP-compatible client such as Cursor, Claude Desktop, VS Code, or Windsurf
+- The [mcpX Chrome extension](https://chromewebstore.google.com/detail/fjbloajdmlfghkejmkgboceindianlge)
 
-## What is MCP?
+No mcpX account or hosted relay is required.
 
-The [**Model Context Protocol (MCP)**](https://modelcontextprotocol.io/) is an open standard that enables AI applications to interact with external tools and services in a structured, consistent way.
+## Set up in three steps
 
-With MCP, language models can seamlessly access context, trigger actions, and integrate with different systems — all without being locked to a single vendor or platform.
+### 1. Add the MCP server
 
----
+Add this server entry to your AI client:
 
-## About Browser MCPX
+```json
+{
+  "mcpServers": {
+    "browser-mcpx": {
+      "command": "npx",
+      "args": ["-y", "@rpx_/mcpx@latest"]
+    }
+  }
+}
+```
 
-**Browser MCPX** brings MCP capabilities to your web browser. It allows your AI assistant to:
+Restart or reload the client after saving its MCP configuration.
 
-- Open and navigate web pages
-- Click and interact with elements
-- Automate form submissions
-- Capture and request DOM snapshots for analysis
-- Capture viewport or full-page images
-- Monitor console and runtime errors explicitly
+### 2. Connect Chrome
 
-This makes it easier to build intelligent, browser-based workflows powered by AI.
+Install the extension, open it from the Chrome toolbar, and select **Connect
+browser**. The extension discovers the local server and pairs automatically.
 
----
+### 3. Run a browser task
 
-## Getting Started
+Open a normal web page and ask your client:
 
-Follow these steps to set up Browser MCPX and begin automating:
+```text
+Use mcpX to list my open tabs, inspect the active page, and summarize its main sections.
+```
 
-1. [Set up the MCP server](/docs/setup-server)
-2. [Install and configure the extension](/docs/setup-extension)
-3. [Start automating browser tasks](/docs/start-automating)
+Your client should call `tabs-list` or `tab-current`, then `snapshot`.
 
----
+## Where to go next
 
-## Feedback and Community
+| Goal | Guide |
+| --- | --- |
+| Configure the npm server | [Set up the MCP server](/docs/setup-server) |
+| Install or reconnect Chrome | [Connect the extension](/docs/setup-extension) |
+| Learn reliable prompting patterns | [Run your first workflow](/docs/start-automating) |
+| See every available browser action | [Tool reference](/docs/tools) |
+| Understand what can leave a page | [Security and privacy](/docs/security-privacy) |
 
-We’re actively improving Browser MCPX. If you encounter issues or have feature requests, visit our [GitHub repository](https://github.com/Rudra78996/mcpX) or **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**
-
----
+If the extension does not connect, start with [Troubleshooting](/docs/troubleshooting).

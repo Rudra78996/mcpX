@@ -1,38 +1,29 @@
 ---
-title: Set up MCP server
-description: Guide to configuring the Browser MCPX server with Node.js and supported MCP clients.
+title: Set up the MCP server
+description: Add the local mcpX server to an MCP-compatible AI client.
 icon: Server
 ---
 
-## Prerequisites
+The mcpX server is published as [`@rpx_/mcpx`](https://www.npmjs.com/package/@rpx_/mcpx).
+Your AI client launches it over stdio when it needs browser tools; you do not
+need to run a separate hosted service.
 
-### Node.js
+## Requirements
 
-You need [**Node.js**](https://nodejs.org/) v20 or higher for the published
-server. Repository development and the pinned Inspector require Node.js
-22.7.5 or newer. Node.js includes npm.
+- Node.js 20 or newer
+- npm, included with Node.js
+- An application that supports local MCP servers
 
-Verify installation:
+Verify Node.js before continuing:
 
 ```bash
-node -v
-npm -v
+node --version
+npm --version
 ```
 
-## Add MCP server
+## Add mcpX to your client
 
-Add the MCP server configuration to an AI application that supports MCP.
-
-**Example applications that support MCP:**
-
-- Cursor
-- Claude Desktop
-- Windsurf
-- VS Code
-
-Each application requires adding the mcpX configuration in its MCP settings.
-
-## Cursor Server config
+Open your client&apos;s MCP settings and add:
 
 ```json
 {
@@ -45,29 +36,31 @@ Each application requires adding the mcpX configuration in its MCP settings.
 }
 ```
 
----
+Using `@latest` lets npm resolve the current published version when the client
+starts a fresh process. For a reproducible team configuration, replace it with
+an exact version such as `@rpx_/mcpx@1.2.1`.
+
+## Restart and verify
+
+Save the configuration, then restart or reload the client. Confirm that mcpX
+appears in its MCP server or tools list.
+
+The server listens on loopback for the Chrome extension. It prefers port `3000`
+and can select an available port through `3010`; the official extension discovers
+the selected port automatically.
+
+## Environment options
+
+Most users do not need environment variables.
+
+| Variable | Use |
+| --- | --- |
+| `MCPX_PORT` | Force one local port instead of automatic selection. Startup fails if it is occupied. |
+| `MCPX_EXTENSION_ID` | Trust an unpacked development extension by its Chrome extension ID. |
+| `MCPX_PAIRING_TOKEN` | Supply a pairing token for recovery or controlled development setups. |
+
+Do not expose the selected port outside your computer.
 
 ## Next step
 
-Continue with [**Set up extension**](/docs/setup-extension) to connect the MCP server to your browser.
-
-## Test tools locally
-
-Repository contributors can launch the official MCP Inspector playground:
-
-```bash
-npm run inspector
-```
-
-The Inspector starts its own mcpX server and opens a local UI where tools can
-be listed and called. Stop any other mcpX process first; an unrelated
-application may continue using port `3000` because mcpX can select a free port
-through `3010`. The local Inspector dependency requires Node.js 22.7.5 or
-newer.
-
-Repository commands, test layers, and release validation are documented in
-the root README.
-
----
-
-Questions? Contact us at **[contact@mcpx.rudrx.cloud](mailto:contact@mcpx.rudrx.cloud)**.
+Install and pair the browser in [Connect the extension](/docs/setup-extension).

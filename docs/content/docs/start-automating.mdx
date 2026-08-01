@@ -1,33 +1,63 @@
 ---
-title: Start automating
-description: Begin automating your browser with MCPX and AI applications.
+title: Run your first workflow
+description: Use clear browser tasks, explicit tabs, and fresh page snapshots with mcpX.
 icon: Play
 ---
 
-## Start Automating
+Once the server and extension show as connected, ask your MCP client to use
+mcpX. Good requests name the target, the desired action, and the evidence you
+want back.
 
-Once the MCP server and extension are connected, ask your MCP client to use the
-mcpX tools. Target an explicit tab when more than one tab is open.
+## Start with a read-only task
 
-### Run a Command
+Open a page, then ask:
 
-To test the extension, open your MCP client (e.g., Cursor) and run:
-
-```bash
-Open youtube.com and search for "AI tutorials"
+```text
+Use mcpX on my active tab. Read the page structure and list its main headings and links. Do not click anything.
 ```
 
-### More Examples
+This usually calls `tab-current` followed by `snapshot` and is a safe way to
+verify the connection.
 
-You can try other commands, such as:
+## Run an interaction
 
-```bash
-Navigate to github.com and open Rudra78996
-Scroll down and take a screenshot
-Fill the local mcpX fixture form with dummy data and verify its result
+```text
+Use mcpX to open example.com in a new tab, inspect the page, and follow the More information link. Tell me the final URL.
 ```
 
-### Next Steps
+The client can combine `open-tab`, `snapshot`, `tab-click`, and `tab-current`.
 
-- [Tool reference](/docs/tools)
-- [Troubleshooting](/docs/troubleshooting)
+## Ask for evidence
+
+For testing or debugging, say what should prove the task succeeded:
+
+```text
+Fill the signup form with test data, submit it, wait for the confirmation message, and capture a screenshot of the result.
+```
+
+## Reliable task patterns
+
+### Name the tab
+
+When multiple tabs are open, include the site or ask the client to list tabs
+first. Explicit tab targeting reduces accidental actions in the wrong page.
+
+### Inspect before interacting
+
+Use `snapshot` to obtain semantic elements and generation-scoped references.
+After navigation or a large page update, take a new snapshot before the next
+click or input. Old references intentionally expire.
+
+### Wait for observable state
+
+Prefer a condition such as “wait for the success message” or “wait for
+navigation” over a fixed delay. The `wait` tool supports bounded navigation and
+element-state waits.
+
+### Treat page actions as real actions
+
+mcpX can click destructive controls, submit forms, and type into signed-in
+pages. Review consequential steps and ask the client to pause before purchases,
+messages, deletions, or account changes.
+
+See [Tool reference](/docs/tools) for the complete browser surface.

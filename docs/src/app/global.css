@@ -1,84 +1,289 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
-@import 'tailwindcss';
-@import 'fumadocs-ui/css/black.css';
-@import 'fumadocs-ui/css/preset.css';
+@import "tailwindcss";
+@import "fumadocs-ui/css/black.css";
+@import "fumadocs-ui/css/preset.css";
 
-/* Custom blue accents for black theme */
-
-/* Apply Roboto font to the documentation */
 :root {
-  --font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  --color-fd-background: #ffffff;
+  --color-fd-foreground: #111113;
+  --color-fd-muted: #f4f4f5;
+  --color-fd-muted-foreground: #66666f;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #18181b;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #111113;
+  --color-fd-border: rgb(9 9 11 / 0.1);
+  --color-fd-primary: #246dce;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #f4f4f5;
+  --color-fd-secondary-foreground: #18181b;
+  --color-fd-accent: #eeeeef;
+  --color-fd-accent-foreground: #111113;
+  --color-fd-ring: rgb(36 109 206 / 0.5);
+}
+
+.dark {
+  --color-fd-background: #09090b;
+  --color-fd-foreground: #f4f4f5;
+  --color-fd-muted: #18181b;
+  --color-fd-muted-foreground: #a1a1aa;
+  --color-fd-popover: #111113;
+  --color-fd-popover-foreground: #f4f4f5;
+  --color-fd-card: #0c0c0e;
+  --color-fd-card-foreground: #f4f4f5;
+  --color-fd-border: rgb(255 255 255 / 0.1);
+  --color-fd-primary: #5b9cff;
+  --color-fd-primary-foreground: #070708;
+  --color-fd-secondary: #111114;
+  --color-fd-secondary-foreground: #e4e4e7;
+  --color-fd-accent: #19191d;
+  --color-fd-accent-foreground: #ffffff;
+  --color-fd-ring: rgb(91 156 255 / 0.65);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: 'cv11', 'ss01';
-  font-variation-settings: 'opsz' 32;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Enhanced typography with Roboto */
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-sans);
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-wrap: balance;
+  letter-spacing: -0.035em;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono) !important;
+}
+
+.docs-page-kicker {
+  margin-bottom: 0.85rem;
+  color: var(--color-fd-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.fd-nav-title,
-.fd-sidebar-title {
-  font-family: var(--font-sans);
-  font-weight: 700;
+.docs-version-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  background: var(--color-fd-card);
+  padding: 0.8rem 0.9rem;
+  transition: border-color 180ms ease, transform 180ms ease;
 }
 
-/* Code blocks with industry-standard monospace fonts */
-.fd-codeblock,
-pre[data-rehype-pretty-code-fragment],
-code {
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', 'Menlo', 'Consolas', monospace !important;
-  font-size: 0.875rem !important;
-  line-height: 1.5 !important;
-  font-weight: 400 !important;
-  font-feature-settings: 'liga' 1, 'calt' 1 !important;
+.docs-version-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-fd-primary) 48%, transparent);
 }
 
-.fd-codeblock code,
-pre[data-rehype-pretty-code-fragment] code {
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', 'Menlo', 'Consolas', monospace !important;
-  font-size: 0.875rem !important;
-  line-height: 1.5 !important;
-  font-weight: 400 !important;
-  font-feature-settings: 'liga' 1, 'calt' 1 !important;
+.docs-version-card span {
+  color: var(--color-fd-muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-/* Inline code styling */
-code:not(pre code) {
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', 'Menlo', 'Consolas', monospace !important;
-  font-size: 0.85rem !important;
-  font-weight: 500 !important;
-  padding: 0.125rem 0.375rem !important;
-  font-feature-settings: 'liga' 1, 'calt' 1 !important;
+.docs-version-card strong {
+  color: var(--color-fd-primary);
+  font-size: 0.84rem;
+  letter-spacing: -0.02em;
 }
 
-/* Sidebar icon styling */
-.fd-sidebar-item svg {
-  width: 16px !important;
-  height: 16px !important;
-  margin-right: 0.5rem !important;
-  flex-shrink: 0 !important;
-  color: var(--sidebar-foreground) !important;
+.fd-nav {
+  border-color: var(--color-fd-border) !important;
+  background: color-mix(in srgb, var(--color-fd-background) 88%, transparent) !important;
+  backdrop-filter: blur(18px);
 }
 
-.fd-sidebar-item[data-active="true"] svg {
-  color: var(--sidebar-accent-foreground) !important;
+.fd-sidebar {
+  background: var(--color-fd-card) !important;
 }
 
-.fd-sidebar-item:hover:not([data-active="true"]) svg {
-  color: var(--primary) !important;
+.docs-sidebar-divider {
+  height: 1px;
+  margin: 0.35rem 0 0.85rem;
+  background: var(--color-fd-border);
 }
 
-/* Icon alignment in sidebar */
 .fd-sidebar-item {
   display: flex !important;
   align-items: center !important;
-  gap: 0.5rem !important;
+  gap: 0.55rem !important;
+  border-radius: 0.5rem !important;
+  font-size: 0.86rem !important;
+  transition: color 160ms ease, background-color 160ms ease !important;
+}
+
+.fd-sidebar-item svg {
+  width: 0.95rem !important;
+  height: 0.95rem !important;
+  flex-shrink: 0 !important;
+  color: var(--color-fd-muted-foreground) !important;
+}
+
+.fd-sidebar-item[data-active="true"] svg {
+  color: var(--color-fd-primary) !important;
+}
+
+.fd-sidebar-item[data-active="true"] {
+  box-shadow: inset 2px 0 0 var(--color-fd-primary);
+}
+
+.prose {
+  --tw-prose-body: var(--color-fd-muted-foreground);
+  --tw-prose-headings: var(--color-fd-foreground);
+  --tw-prose-links: var(--color-fd-primary);
+  --tw-prose-bold: var(--color-fd-foreground);
+  --tw-prose-bullets: var(--color-fd-primary);
+  max-width: 72ch !important;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.prose h2 {
+  margin-top: 3.75rem;
+  border-top: 1px solid var(--color-fd-border);
+  padding-top: 2.75rem;
+  font-size: 1.7rem;
+  font-weight: 650;
+  line-height: 1.16;
+}
+
+.prose h3 {
+  margin-top: 2.4rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.prose a {
+  text-decoration-color: color-mix(in srgb, var(--color-fd-primary) 35%, transparent);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 160ms ease;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--color-fd-primary);
+}
+
+.prose code:not(pre code) {
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.35rem;
+  background: var(--color-fd-muted);
+  padding: 0.12rem 0.36rem;
+  color: var(--color-fd-foreground);
+  font-size: 0.84em;
+  font-weight: 550;
+}
+
+.prose figure.shiki {
+  margin-block: 1.5rem;
+  border: 1px solid var(--color-fd-border) !important;
+  border-radius: 0.7rem !important;
+  background: #f7f7f8 !important;
+  padding: 0 !important;
+  box-shadow: 0 12px 30px rgb(9 9 11 / 0.05) !important;
+}
+
+.dark .prose figure.shiki {
+  background: #0d0d10 !important;
+  box-shadow:
+    0 18px 45px rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.025) !important;
+}
+
+.prose figure.shiki > .fd-scroll-container {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding-block: 1rem !important;
+}
+
+.prose figure.shiki pre {
+  min-width: 100%;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding-block: 0 !important;
+  box-shadow: none !important;
+  font-size: 0.82rem !important;
+  line-height: 1.65 !important;
+}
+
+.prose figure.shiki > div.absolute {
+  top: 0.45rem !important;
+  right: 0.45rem !important;
+  border: 1px solid var(--color-fd-border) !important;
+  border-radius: 0.45rem !important;
+  background: color-mix(in srgb, var(--color-fd-card) 90%, transparent) !important;
+  color: var(--color-fd-muted-foreground) !important;
+  backdrop-filter: blur(12px);
+}
+
+.prose figure.shiki > div.absolute button {
+  border-radius: 0.4rem !important;
+}
+
+.prose figure.shiki [data-line] {
+  padding-inline: 1rem 3.25rem;
+}
+
+.prose table {
+  overflow: hidden;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.prose thead {
+  background: var(--color-fd-muted);
+}
+
+.prose th,
+.prose td {
+  padding: 0.75rem 0.85rem;
+}
+
+.prose blockquote {
+  border-left-color: var(--color-fd-primary);
+  border-radius: 0 0.6rem 0.6rem 0;
+  background: color-mix(in srgb, var(--color-fd-primary) 6%, transparent);
+  padding: 0.85rem 1rem;
+  font-style: normal;
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 0.95rem;
+  }
+
+  .prose h2 {
+    margin-top: 3rem;
+    padding-top: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

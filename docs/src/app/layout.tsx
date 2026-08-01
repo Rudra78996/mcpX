@@ -10,8 +10,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "mcpX Documentation",
-  description: "Complete documentation for mcpX browser automation tools.",
+  title: {
+    default: "mcpX documentation",
+    template: "%s | mcpX docs",
+  },
+  description:
+    "Install mcpX, connect Chrome, and use browser tools from an MCP-compatible AI client.",
+  metadataBase: new URL("https://docs.mcpx.rudrx.cloud"),
 };
 
 interface LayoutProps {
@@ -28,7 +33,7 @@ export default function Layout({ children }: LayoutProps) {
           theme={{
             enabled: true,
             storageKey: "fumadocs-theme",
-            defaultTheme: "system",
+            defaultTheme: "dark",
           }}
         >
           {children}

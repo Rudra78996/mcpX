@@ -1,408 +1,312 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Metadata } from "next";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  EyeOff,
+  Github,
+  HardDrive,
+  ShieldCheck,
+} from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy - Browser mcpX",
+  title: "Privacy policy | mcpX",
   description:
-    "Privacy Policy for Browser mcpX extension and services. Learn how we handle your data and protect your privacy.",
+    "How the mcpX browser extension and local MCP server process browser data.",
 };
+
+const sections = [
+  ["overview", "Overview"],
+  ["data", "Data mcpX processes"],
+  ["storage", "Local storage"],
+  ["network", "Network communication"],
+  ["permissions", "Chrome permissions"],
+  ["sharing", "Sharing and third parties"],
+  ["control", "Your controls"],
+  ["changes", "Policy changes"],
+  ["contact", "Contact"],
+] as const;
+
+const principles = [
+  {
+    icon: HardDrive,
+    title: "Runs on your device",
+    text: "Browser commands travel between your MCP client, the local mcpX server, and the extension.",
+  },
+  {
+    icon: EyeOff,
+    title: "No mcpX tracking",
+    text: "The extension contains no advertising, analytics, or third-party tracking service.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "You choose the client",
+    text: "Browser data is returned only through the local MCP connection you configure.",
+  },
+] as const;
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-800 bg-zinc-950/95 backdrop-blur supports-[backdrop-filter]:bg-zinc-950/75">
-        <div className="mx-auto flex h-14 items-center px-4 md:px-6 lg:px-8 max-w-6xl">
+    <div className="min-h-screen bg-[#f8fbfd] text-[#001c2e]">
+      <header className="sticky top-0 z-50 border-b border-[#001c2e]/[0.08] bg-[#f8fbfd]/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-5 sm:px-8">
           <Link
             href="/"
-            className="mr-4 md:mr-6 flex items-center space-x-2 text-sm font-medium"
+            className="group inline-flex items-center gap-2 text-sm font-medium text-[#4c6476] transition-colors hover:text-[#001c2e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1687ff]/40"
           >
-            <span className="text-zinc-400 hover:text-zinc-100 transition-colors">
-              ← Back to Home
-            </span>
+            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
+            Back to mcpX
           </Link>
-
-          <div className="flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-white text-black grid place-items-center">
-              <span className="text-xs font-bold">M</span>
-            </div>
-            <span className="text-sm font-medium tracking-tight">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="mcpX home">
+            <Image src="/logo.png" alt="" width={30} height={30} />
+            <span className="text-[15px] font-semibold tracking-[-0.035em]">
               Browser mcpX
             </span>
-          </div>
+          </Link>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-4xl px-6 py-12">
-        <div className="prose prose-zinc prose-invert max-w-none prose-headings:scroll-m-20 prose-headings:font-semibold prose-h1:text-4xl prose-h1:font-bold prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg prose-p:leading-7 prose-a:font-medium prose-a:text-zinc-100 prose-a:underline prose-a:decoration-zinc-500 hover:prose-a:decoration-zinc-300 prose-blockquote:border-l-zinc-700 prose-blockquote:text-zinc-400 prose-strong:text-zinc-100 prose-code:text-zinc-100 prose-pre:bg-zinc-900 prose-pre:border prose-pre:border-zinc-800 prose-th:text-zinc-100 prose-td:text-zinc-300">
-          <h1>Privacy Policy</h1>
-
-          <p className="text-lg text-zinc-400 mb-8">
-            Last updated:{" "}
-            {new Date().toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </p>
-
-          <div className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-6 mb-8">
-            <h3 className="mt-0 mb-4">Quick Summary</h3>
-            <p className="mb-0">
-              Browser mcpX respects your privacy. We only collect minimal
-              technical data necessary for functionality, never store personal
-              browsing data, and you maintain full control over the extension
-              and your information.
+      <main id="main-content">
+        <section className="border-b border-[#001c2e]/[0.08] bg-white">
+          <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24">
+            <p className="mb-5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#1687ff]">
+              Legal · Privacy
+            </p>
+            <h1 className="max-w-3xl text-balance text-[46px] font-semibold leading-[0.98] tracking-[-0.055em] sm:text-[72px]">
+              Your browser data stays in your workflow.
+            </h1>
+            <p className="mt-7 max-w-2xl text-pretty text-[17px] leading-8 text-[#4c6476] sm:text-lg">
+              mcpX is a local bridge between an MCP-compatible AI client and
+              Chrome. This policy explains what the extension can access, what
+              it stores, and where data goes when you run a browser tool.
+            </p>
+            <p className="mt-7 text-sm font-medium text-[#7890a2]">
+              Effective July 28, 2026 · Last reviewed August 1, 2026
             </p>
           </div>
+        </section>
 
-          <h2>1. Introduction</h2>
+        <section className="mx-auto grid max-w-[1240px] gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[220px_minmax(0,720px)] lg:gap-20 lg:py-20">
+          <aside className="hidden lg:block">
+            <nav aria-label="Privacy policy sections" className="sticky top-24">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#7890a2]">
+                On this page
+              </p>
+              <ul className="flex flex-col gap-1 border-l border-[#001c2e]/10">
+                {sections.map(([id, label]) => (
+                  <li key={id}>
+                    <a
+                      href={`#${id}`}
+                      className="block border-l border-transparent py-1.5 pl-4 text-sm text-[#60798b] transition-colors hover:border-[#1687ff] hover:text-[#001c2e]"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
 
-          <p>
-            This Privacy Policy describes how Browser mcpX (&quot;we&quot;,
-            &quot;our&quot;, or &quot;us&quot;) collects, uses, and protects
-            information when you use our browser extension and related services.
-            This policy applies to:
-          </p>
+          <article className="privacy-article min-w-0">
+            <section id="overview" className="scroll-mt-24">
+              <p className="privacy-kicker">The short version</p>
+              <h2>Local by design</h2>
+              <p>
+                mcpX does not operate a cloud service that receives your page
+                contents or browser commands. The extension connects to an mcpX
+                server bound to your computer&apos;s loopback interface. The AI
+                client you choose may process the results under its own privacy
+                terms, so connect only clients you trust.
+              </p>
+              <div className="mt-9 grid gap-px overflow-hidden rounded-2xl border border-[#001c2e]/[0.09] bg-[#001c2e]/[0.09] md:grid-cols-3">
+                {principles.map(({ icon: Icon, title, text }) => (
+                  <div key={title} className="bg-white p-5">
+                    <Icon className="size-5 text-[#1687ff]" strokeWidth={1.8} />
+                    <h3 className="mt-8 text-[15px] font-semibold tracking-[-0.025em]">
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-[#60798b]">{text}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-          <ul>
-            <li>The Browser mcpX Chrome extension</li>
-            <li>The mcpX MCP (Model Context Protocol) server</li>
-            <li>Our documentation website</li>
-            <li>Any related services and tools</li>
-          </ul>
+            <section id="data" className="scroll-mt-24">
+              <p className="privacy-kicker">01 · Data</p>
+              <h2>Data mcpX processes</h2>
+              <p>
+                When you or your connected MCP client requests a browser action,
+                mcpX may process the information required to complete it:
+              </p>
+              <ul>
+                <li>Tab URLs, titles, identifiers, and navigation state</li>
+                <li>Semantic page text, element metadata, and element locations</li>
+                <li>Text you ask the client to enter and the resulting interaction state</li>
+                <li>Viewport or full-page screenshots you explicitly request</li>
+                <li>
+                  Console messages, runtime exceptions, and stack information
+                  captured after you start console monitoring
+                </li>
+              </ul>
+              <div className="privacy-note">
+                Page output can contain personal or sensitive information already
+                visible in the tab. mcpX cannot determine whether that information
+                is sensitive; review the task and the connected client before use.
+              </div>
+            </section>
 
-          <h2>2. Information We Collect</h2>
+            <section id="storage" className="scroll-mt-24">
+              <p className="privacy-kicker">02 · Storage</p>
+              <h2>What is stored locally</h2>
+              <p>The extension stores only the state needed to connect and recover:</p>
+              <ul>
+                <li>Local server connection configuration</li>
+                <li>A pairing credential for the trusted local connection</li>
+                <li>Your connect or disconnect preference</li>
+                <li>
+                  Bounded active console-monitor state in Chrome session storage
+                </li>
+              </ul>
+              <p>
+                mcpX does not build a browsing-history database. Chrome can still
+                retain its normal browser history independently of mcpX.
+              </p>
+            </section>
 
-          <h3>2.1 Browser Extension</h3>
+            <section id="network" className="scroll-mt-24">
+              <p className="privacy-kicker">03 · Network</p>
+              <h2>How information moves</h2>
+              <div className="privacy-flow" aria-label="mcpX local data flow">
+                <span>MCP client</span>
+                <span aria-hidden="true">→</span>
+                <span>Local mcpX server</span>
+                <span aria-hidden="true">→</span>
+                <span>Chrome extension</span>
+              </div>
+              <p>
+                The extension connects to the server on <code>127.0.0.1</code>.
+                Local WebSocket traffic uses authenticated <code>ws://</code> and
+                is not TLS-encrypted because it remains on the loopback interface.
+                Do not expose the mcpX port through a public interface, tunnel,
+                proxy, or container port mapping.
+              </p>
+              <p>
+                The website and documentation do not provide user accounts or
+                forms, and the project does not add an analytics or advertising
+                SDK. Your website host or browser may process ordinary request data
+                under its own terms.
+              </p>
+            </section>
 
-          <p>
-            The Browser mcpX extension operates with minimal data collection:
-          </p>
+            <section id="permissions" className="scroll-mt-24">
+              <p className="privacy-kicker">04 · Permissions</p>
+              <h2>Why the extension asks for access</h2>
+              <dl className="privacy-permissions">
+                <div>
+                  <dt><code>tabs</code> and <code>activeTab</code></dt>
+                  <dd>Identify, target, and report the tabs involved in your request.</dd>
+                </div>
+                <div>
+                  <dt><code>scripting</code></dt>
+                  <dd>Inject the page agent only when a DOM operation needs it.</dd>
+                </div>
+                <div>
+                  <dt><code>&lt;all_urls&gt;</code></dt>
+                  <dd>Run user-requested automation on ordinary web pages.</dd>
+                </div>
+                <div>
+                  <dt><code>debugger</code></dt>
+                  <dd>Capture requested screenshots and explicit console monitoring.</dd>
+                </div>
+                <div>
+                  <dt><code>storage</code></dt>
+                  <dd>Keep pairing, preferences, and session recovery state locally.</dd>
+                </div>
+              </dl>
+              <p>
+                mcpX rejects Chrome-internal pages and other restricted URL schemes.
+              </p>
+            </section>
 
-          <h4>Automatically Collected:</h4>
-          <ul>
-            <li>
-              <strong>Extension State</strong>: Connection status, active tab
-              information, and extension preferences
-            </li>
-            <li>
-              <strong>Technical Data</strong>: Browser version, extension
-              version, and error logs for debugging
-            </li>
-            <li>
-              <strong>DOM Interaction Data</strong>: Only when explicitly
-              requested by connected AI clients for automation tasks
-            </li>
-          </ul>
+            <section id="sharing" className="scroll-mt-24">
+              <p className="privacy-kicker">05 · Sharing</p>
+              <h2>Sharing and third parties</h2>
+              <p>
+                mcpX does not sell browser data or share it with advertisers.
+                Results are delivered through the local MCP connection to the
+                client you configured. Any onward processing, storage, or model
+                use is controlled by that client and its provider—not by mcpX.
+              </p>
+            </section>
 
-          <h4>Never Collected:</h4>
-          <ul>
-            <li>Browsing history or personal browsing habits</li>
-            <li>Passwords, form data, or authentication credentials</li>
-            <li>Personal files or sensitive documents</li>
-            <li>Location data or device identifiers</li>
-            <li>Content from private or incognito browsing sessions</li>
-          </ul>
+            <section id="control" className="scroll-mt-24">
+              <p className="privacy-kicker">06 · Control</p>
+              <h2>Your controls</h2>
+              <ul>
+                <li>Disconnect the browser from the extension popup.</li>
+                <li>Use <strong>Forget pairing</strong> to remove the saved credential.</li>
+                <li>Stop the local server to end browser-control communication.</li>
+                <li>Revoke extension permissions or uninstall mcpX in Chrome.</li>
+              </ul>
+              <p>
+                Uninstalling removes the extension&apos;s Chrome-managed local and
+                session storage. It does not erase information already shared with
+                your chosen MCP client.
+              </p>
+            </section>
 
-          <h3>2.2 MCP Server</h3>
+            <section id="changes" className="scroll-mt-24">
+              <p className="privacy-kicker">07 · Changes</p>
+              <h2>Policy changes</h2>
+              <p>
+                We will publish material changes in this policy and the extension
+                documentation. The review date at the top of the page shows when
+                this text was last checked against the product&apos;s behavior.
+              </p>
+            </section>
 
-          <p>
-            The mcpX server processes automation commands and may temporarily
-            handle:
-          </p>
-
-          <ul>
-            <li>
-              <strong>Command Logs</strong>: Automation commands sent from AI
-              clients (retained locally only)
-            </li>
-            <li>
-              <strong>Session Data</strong>: Temporary connection information
-              between browser and AI client
-            </li>
-            <li>
-              <strong>Error Information</strong>: Technical errors for debugging
-              and improvement purposes
-            </li>
-          </ul>
-
-          <h3>2.3 Documentation Website</h3>
-
-          <p>Our website may collect standard web analytics data:</p>
-
-          <ul>
-            <li>Page views and usage statistics</li>
-            <li>General geographic location (country/region level)</li>
-            <li>Referrer information and browser type</li>
-          </ul>
-
-          <h2>3. How We Use Information</h2>
-
-          <p>Information collected is used solely for:</p>
-
-          <h3>3.1 Core Functionality</h3>
-          <ul>
-            <li>
-              Enabling browser automation as requested by connected AI clients
-            </li>
-            <li>
-              Maintaining secure communication between extension and server
-            </li>
-            <li>Providing real-time feedback and status updates</li>
-          </ul>
-
-          <h3>3.2 Service Improvement</h3>
-          <ul>
-            <li>Debugging technical issues and improving performance</li>
-            <li>Understanding usage patterns to enhance user experience</li>
-            <li>Developing new features and capabilities</li>
-          </ul>
-
-          <h3>3.3 Security and Compliance</h3>
-          <ul>
-            <li>Preventing misuse and maintaining system security</li>
-            <li>Complying with applicable laws and regulations</li>
-            <li>Protecting against fraudulent or harmful activities</li>
-          </ul>
-
-          <h2>4. Data Storage and Retention</h2>
-
-          <h3>4.1 Local Storage</h3>
-          <p>
-            Most data is stored locally on your device and never transmitted to
-            external servers. This includes extension preferences, session data,
-            and automation commands.
-          </p>
-
-          <h3>4.2 Temporary Data</h3>
-          <p>
-            Any data processed by the MCP server is temporary and automatically
-            deleted when sessions end. We do not maintain persistent databases
-            of user activity.
-          </p>
-
-          <h3>4.3 Log Retention</h3>
-          <p>
-            Technical logs for debugging purposes are retained for a maximum of
-            30 days and are automatically purged thereafter.
-          </p>
-
-          <h2>5. Data Sharing and Third Parties</h2>
-
-          <h3>5.1 No Sale of Personal Data</h3>
-          <p>
-            We do not sell, rent, or trade personal information to third parties
-            under any circumstances.
-          </p>
-
-          <h3>5.2 Service Providers</h3>
-          <p>
-            We may share limited technical information with trusted service
-            providers who assist in:
-          </p>
-          <ul>
-            <li>Hosting and infrastructure services</li>
-            <li>Analytics and performance monitoring</li>
-            <li>Customer support and troubleshooting</li>
-          </ul>
-
-          <h3>5.3 Legal Requirements</h3>
-          <p>
-            Information may be disclosed if required by law, court order, or
-            governmental request, or to protect our rights and users&apos;
-            safety.
-          </p>
-
-          <h2>6. Security Measures</h2>
-
-          <p>We implement industry-standard security measures including:</p>
-
-          <ul>
-            <li>
-              <strong>Encryption</strong>: All data transmission uses TLS/SSL
-              encryption
-            </li>
-            <li>
-              <strong>Access Controls</strong>: Strict limitations on who can
-              access user data
-            </li>
-            <li>
-              <strong>Regular Audits</strong>: Ongoing security assessments and
-              improvements
-            </li>
-            <li>
-              <strong>Minimal Permissions</strong>: Extension requests only
-              necessary browser permissions
-            </li>
-            <li>
-              <strong>Local Processing</strong>: Most operations occur locally
-              on your device
-            </li>
-          </ul>
-
-          <h2>7. Your Rights and Control</h2>
-
-          <h3>7.1 Data Control</h3>
-          <p>You maintain full control over your data and can:</p>
-          <ul>
-            <li>Disable the extension at any time</li>
-            <li>Revoke permissions through browser settings</li>
-            <li>Clear local storage and preferences</li>
-            <li>Request deletion of any server-side data</li>
-          </ul>
-
-          <h3>7.2 Access and Portability</h3>
-          <p>
-            You can request access to any data we maintain about you, though
-            most data remains on your local device under your direct control.
-          </p>
-
-          <h3>7.3 Opt-Out Options</h3>
-          <p>
-            You can opt out of analytics tracking and disable specific features
-            while maintaining core functionality.
-          </p>
-
-          <h2>8. International Data Transfers</h2>
-
-          <p>
-            If data is transferred internationally, we ensure appropriate
-            safeguards are in place through standard contractual clauses and
-            compliance with applicable data protection laws.
-          </p>
-
-          <h2>9. Children&apos;s Privacy</h2>
-
-          <p>
-            Browser mcpX is not intended for children under 13 years of age. We
-            do not knowingly collect personal information from children under
-            13. If we become aware of such collection, we will take immediate
-            steps to delete the information.
-          </p>
-
-          <h2>10. Changes to This Policy</h2>
-
-          <p>
-            We may update this Privacy Policy periodically to reflect changes in
-            our practices or applicable laws. Significant changes will be
-            communicated through:
-          </p>
-
-          <ul>
-            <li>Extension notifications</li>
-            <li>Website announcements</li>
-            <li>
-              Email notifications (if you&apos;ve provided contact information)
-            </li>
-          </ul>
-
-          <p>
-            The &quot;Last updated&quot; date at the top of this policy
-            indicates when changes were last made.
-          </p>
-
-          <h2>11. Contact Information</h2>
-
-          <p>
-            For questions, concerns, or requests regarding this Privacy Policy
-            or your data, please contact us:
-          </p>
-
-          <div className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-6 mt-6">
-            <h4 className="mt-0 mb-4">Contact Details</h4>
-            <ul className="mb-0">
-              <li>
-                <strong>GitHub Issues</strong>:{" "}
+            <section id="contact" className="scroll-mt-24">
+              <p className="privacy-kicker">08 · Contact</p>
+              <h2>Questions or concerns</h2>
+              <p>
+                The fastest way to report a privacy concern is through the public
+                repository. Please do not include pairing credentials, screenshots,
+                page contents, or other sensitive data in an issue.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
                 <a
                   href="https://github.com/Rudra78996/mcpX/issues"
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="privacy-button privacy-button-primary"
                 >
-                  Report privacy concerns
+                  <Github className="size-4" />
+                  Open an issue
+                  <ArrowUpRight className="size-4" />
                 </a>
-              </li>
-              <li>
-                <strong>Project Repository</strong>:{" "}
                 <a
-                  href="https://github.com/Rudra78996/mcpX"
+                  href="https://docs.mcpx.rudrx.cloud/docs/security-privacy"
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="privacy-button"
                 >
-                  github.com/Rudra78996/mcpX
+                  Security documentation
+                  <ArrowUpRight className="size-4" />
                 </a>
-              </li>
-              <li>
-                <strong>Documentation</strong>:{" "}
-                <Link href="/docs">Browse our documentation</Link>
-              </li>
-            </ul>
-          </div>
-
-          <h2>12. Compliance and Certifications</h2>
-
-          <p>
-            Browser mcpX is designed to comply with major privacy regulations
-            including:
-          </p>
-
-          <ul>
-            <li>
-              <strong>GDPR</strong>: European General Data Protection Regulation
-            </li>
-            <li>
-              <strong>CCPA</strong>: California Consumer Privacy Act
-            </li>
-            <li>
-              <strong>Chrome Web Store Policies</strong>: Google&apos;s privacy
-              and security requirements
-            </li>
-          </ul>
-
-          <p>
-            We are committed to maintaining the highest standards of privacy
-            protection and welcome feedback on our privacy practices.
-          </p>
-
-          <hr className="my-8 border-zinc-800" />
-
-          <p className="text-sm text-zinc-500">
-            This Privacy Policy is effective as of the date listed above and
-            applies to all users of Browser mcpX services. By using our
-            extension and services, you acknowledge that you have read and
-            understood this Privacy Policy.
-          </p>
-        </div>
+              </div>
+            </section>
+          </article>
+        </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-800 py-10 mt-16">
-        <div className="max-w-4xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-zinc-500">
-          <span>
-            Copyright {new Date().getFullYear()} Browser mcpX. All rights reserved.
-          </span>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/privacy"
-              className="hover:text-zinc-300 transition-colors"
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/docs"
-              className="hover:text-zinc-300 transition-colors"
-            >
-              Documentation
-            </Link>
-            <Link
-              href="https://github.com/Rudra78996/mcpX"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-zinc-300 transition-colors"
-            >
-              GitHub
-            </Link>
+      <footer className="border-t border-[#001c2e]/[0.08] bg-white">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 py-8 text-sm text-[#60798b] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p>© 2026 mcpX</p>
+          <div className="flex items-center gap-5">
+            <Link href="/" className="transition-colors hover:text-[#001c2e]">Home</Link>
+            <a href="https://docs.mcpx.rudrx.cloud/docs/welcome" className="transition-colors hover:text-[#001c2e]">Docs</a>
+            <a href="https://github.com/Rudra78996/mcpX" className="transition-colors hover:text-[#001c2e]">GitHub</a>
           </div>
         </div>
       </footer>

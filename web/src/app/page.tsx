@@ -377,13 +377,16 @@ export default function Home() {
         <div className="relative mb-20 flex w-full flex-col items-center overflow-hidden px-4 pt-24 sm:px-6 lg:px-8">
           <div className="relative z-10 flex w-full max-w-5xl flex-col items-center">
             <motion.a
-              href="#demo-video"
+              href="https://www.npmjs.com/package/@rpx_/mcpx"
+              target="_blank"
+              rel="noopener noreferrer"
               initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              aria-label="mcpX version 1.2.1 is available on npm"
               className="mb-[39px] inline-flex items-center gap-0 rounded-full border-[0.5px] border-[#446278]/[0.18] bg-[linear-gradient(135deg,rgba(219,243,255,0.52),rgba(255,255,255,0.33))] py-1 pl-3 pr-1.5 text-[13px] font-medium leading-[1.1] tracking-[-0.03em] text-[#4c6476]/80 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.72),0_1px_2px_rgba(0,28,46,0.025)] transition-[gap] duration-300 ease-out hover:gap-0.5"
             >
-              For AI agents, developers, and teams
+              New mcpX v1.2.1 ⚡ Try now
               <ReferenceChevron
                 className="size-4"
                 strokeWidth={2}
