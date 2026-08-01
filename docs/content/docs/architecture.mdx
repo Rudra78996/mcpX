@@ -1,72 +1,64 @@
 ---
-title: Architecture
-description: How MCP clients, the local server, Chrome extension, and page agent work together.
+title: How mcpX works
+description: Understand the local connection between your MCP client, server, extension, and page.
 icon: Workflow
 ---
 
-## Runtime flow
+mcpX separates the MCP connection from browser access. This keeps Chrome-facing
+permissions inside the extension and lets your AI client launch the server as a
+normal local MCP process.
+
+## Request flow
 
 ```text
-MCP client
-   │ stdio
-   ▼
-mcpX MCP server
-   │ authenticated loopback WebSocket
-   ▼
-Chrome extension service worker
-   ├── tabs/navigation
-   ├── screenshots + console through Chrome Debugger
-   └── persistent runtime port
-          ▼
-       page agent
-          ├── semantic snapshots and locators
-          ├── click/hover
-          ├── text/keyboard/select
-          └── scroll/wait
+MCP-compatible AI client
+        │ stdio
+        ▼
+local mcpX server
+        │ authenticated loopback WebSocket
+        ▼
+Chrome extension
+        │ on-demand browser APIs and page agent
+        ▼
+user-selected tab
 ```
 
-The MCP client starts the npm server over stdio. The server exposes tools and
-uses one central request broker to correlate concurrent requests, timeouts,
-cancellation, disconnects, and typed extension responses.
+1. Your AI client launches `@rpx_/mcpx` and calls an MCP tool.
+2. The server validates and routes the request over an authenticated local connection.
+3. The extension performs the browser-level or page-level operation.
+4. The result returns through the server to your AI client.
 
-The extension maintains one authenticated WebSocket connection to the
-loopback-only server. Automatic pairing is limited to the official or an
-explicitly configured development extension ID. The pairing credential is
-stored locally by the extension and is not printed during normal startup.
+The server correlates concurrent requests, timeouts, cancellation, disconnects,
+and typed extension responses.
 
-## Why there is a page agent
+## Local discovery and pairing
 
-Manifest V3 service workers cannot directly access page DOM. DOM tools inject a
-small isolated-world page agent only when needed and communicate over a
-persistent Chrome runtime port. A tab session owns pending requests and a
-document generation.
+The server binds to `127.0.0.1`, prefers port `3000`, and can use the first
+available port through `3010`. The official extension checks local discovery
+endpoints, verifies the server handshake, and stores a pairing credential in
+Chrome-managed local storage.
 
-Semantic element references include that generation. Navigation invalidates
-old references, preventing a stale reference from silently targeting a
-different element.
+Automatic pairing is limited to the official extension or an unpacked extension
+ID that you explicitly trust with `MCPX_EXTENSION_ID`.
 
-## Debugger ownership
+## Why mcpX uses a page agent
 
-Screenshots and console monitoring require Chrome’s debugger API.
+Chrome Manifest V3 service workers cannot directly read or interact with a
+page&apos;s DOM. mcpX injects a small page agent only when a DOM tool needs it and
+communicates through a Chrome runtime port.
+
+Each tab session tracks its current document generation. Semantic references
+returned by `snapshot` include that generation, so an old reference cannot
+silently target a different element after navigation.
+
+## Browser APIs and debugger access
+
+Navigation and tab tools use standard Chrome extension APIs. Screenshots and
+console monitoring require Chrome&apos;s debugger API:
 
 - Console monitoring attaches only after `console-start`.
 - Screenshots reuse a debugger session owned by mcpX.
-- Screenshots detach only sessions they attached.
-- A debugger owned by DevTools or another extension returns
-  `DEBUGGER_UNAVAILABLE`.
+- mcpX detaches only debugger sessions it attached.
+- DevTools or another debugger can cause `DEBUGGER_UNAVAILABLE`.
 
-Chrome cannot provide console events that occurred before monitoring started.
-
-## Packages
-
-- `protocol/` — versioned messages, methods, errors, and JSON Schema.
-- `server/` — npm MCP server, broker, WebSocket registration, and tools.
-- `extension/` — Manifest V3 extension and page agent.
-- `fixture/` — deterministic React acceptance application.
-- `tests/` — unit, integration, broker, and real-Chrome tests.
-- `docs/` — documentation site.
-- `web/` — product website and privacy page.
-
-The fixture is intentionally public source: it is the reproducible acceptance
-environment for browser behaviors that cannot be tested reliably against
-third-party websites.
+For the data implications of each layer, read [Security and privacy](/docs/security-privacy).

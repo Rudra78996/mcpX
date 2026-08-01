@@ -2,6 +2,8 @@
 
 **Effective date:** July 28, 2026
 
+**Last reviewed:** August 1, 2026
+
 ## Overview
 
 mcpX connects a user-selected MCP client to Chrome through a server running on
@@ -74,5 +76,9 @@ release notes.
 
 ## Contact
 
+- Policy: https://mcpx.rudrx.cloud/privacy
 - Repository: https://github.com/Rudra78996/mcpX
 - Issues: https://github.com/Rudra78996/mcpX/issues
+
+Do not include pairing credentials, page contents, screenshots containing
+personal data, cookies, or other secrets in an issue.

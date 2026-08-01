@@ -4,11 +4,10 @@
     "welcome",
     "setup-server",
     "setup-extension",
-    "architecture",
-    "tools",
     "start-automating",
+    "tools",
+    "architecture",
     "security-privacy",
-    "troubleshooting",
-    "release"
+    "troubleshooting"
   ]
 }

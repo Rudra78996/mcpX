@@ -1,4 +1,5 @@
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
+import { Chrome, ExternalLink, Package } from "lucide-react";
 
 /**
  * Shared layout configurations
@@ -10,21 +11,35 @@ import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: (
-        <>
-          <svg
-            width="24"
-            height="24"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-label="Logo"
-          >
-            <circle cx={12} cy={12} r={12} fill="currentColor" />
-          </svg>
-          My App
-        </>
-      ),
+      url: "/docs/welcome",
     },
-    // see https://fumadocs.dev/docs/ui/navigation/links
-    links: [],
+    githubUrl: "https://github.com/Rudra78996/mcpX",
+    links: [
+      {
+        text: "Product",
+        url: "https://mcpx.rudrx.cloud",
+        external: true,
+        icon: <ExternalLink />,
+      },
+      {
+        text: "npm",
+        url: "https://www.npmjs.com/package/@rpx_/mcpx",
+        external: true,
+        icon: <Package />,
+      },
+      {
+        type: "button",
+        text: "Add to Chrome",
+        url: "https://chromewebstore.google.com/detail/fjbloajdmlfghkejmkgboceindianlge",
+        external: true,
+        icon: <Chrome />,
+        secondary: false,
+      },
+      {
+        type: "custom",
+        on: "menu",
+        children: <div className="docs-sidebar-divider" aria-hidden="true" />,
+      },
+    ],
   };
 }

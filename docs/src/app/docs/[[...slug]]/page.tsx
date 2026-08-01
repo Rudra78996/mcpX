@@ -25,6 +25,7 @@ export default async function Page(props: DocumentationPageProps) {
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
+      <p className="docs-page-kicker">mcpX product documentation</p>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>

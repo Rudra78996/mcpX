@@ -13,10 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Browser mcpX",
+  title: "mcpX — Browser automation for AI agents",
   description:
     "Connect AI apps to your browser to automate tests and tasks with Browser MCPX.",
-  metadataBase: new URL("https://localhost"),
+  metadataBase: new URL("https://mcpx.rudrx.cloud"),
   openGraph: {
     title: "Browser MCPX",
     description:

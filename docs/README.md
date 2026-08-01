@@ -1,45 +1,33 @@
-# docs
+# mcpX product documentation
 
-This is a Next.js application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+This workspace contains the public mcpX documentation site. It is built with
+Next.js and Fumadocs; product pages live in `content/docs`.
 
-Run development server:
+## Local development
+
+From the repository root:
 
 ```bash
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
+npm run dev --workspace docs
 ```
 
-Open http://localhost:3000 with your browser to see the result.
+Open `http://localhost:3000`. The root route redirects to the product onboarding
+guide at `/docs/welcome`.
 
-## Explore
+## Content principles
 
-In the project, you can see:
+- Write for people installing or using mcpX.
+- Keep repository maintenance, packaging, and publishing instructions out of the
+  public navigation.
+- Verify tool names and behavior against `server/src/mcp.ts` and the tool modules.
+- Verify permission and privacy claims against `extension/manifest.json` and the
+  runtime implementation.
+- Prefer runnable setup examples and clear recovery steps over internal detail.
 
-- `lib/source.ts`: Code for content source adapter, [`loader()`](https://fumadocs.dev/docs/headless/source-api) provides the interface to access your content.
-- `lib/layout.shared.tsx`: Shared options for layouts, optional but preferred to keep.
+## Checks
 
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | The route group for your landing page and other pages. |
-| `app/docs`                | The documentation layout and pages.                    |
-| `app/api/search/route.ts` | The Route Handler for search.                          |
-
-### Fumadocs MDX
-
-A `source.config.ts` config file has been included, you can customise different options like frontmatter schema.
-
-Read the [Introduction](https://fumadocs.dev/docs/mdx) for further details.
-
-## Learn More
-
-To learn more about Next.js and Fumadocs, take a look at the following
-resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js
-  features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Fumadocs](https://fumadocs.vercel.app) - learn about Fumadocs
+```bash
+npm run lint --workspace docs
+npm run typecheck --workspace docs
+npm run build --workspace docs
+```

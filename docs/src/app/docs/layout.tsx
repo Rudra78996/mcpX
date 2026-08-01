@@ -1,8 +1,8 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { source } from "@/lib/source";
-import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { baseOptions } from "@/lib/layout.shared";
 
 interface DocumentationLayoutProps {
   children: ReactNode;
@@ -11,27 +11,43 @@ interface DocumentationLayoutProps {
 export default function Layout({ children }: DocumentationLayoutProps) {
   return (
     <DocsLayout
+      {...baseOptions()}
       tree={source.pageTree}
       nav={{
         enabled: true,
         title: (
-          <Link href="/" className="flex items-center gap-3">
+          <span className="group flex items-center gap-3">
             <Image
               src="/logo.png"
               alt="mcpX"
               width={32}
               height={32}
-              className="dark:invert transition-all duration-200"
+              className="transition-transform duration-200 group-hover:scale-[1.04] dark:invert"
             />
-            <span className="font-sans text-xl font-bold tracking-tight leading-none text-zinc-700 dark:text-zinc-200 transition-colors hover:text-zinc-900 dark:hover:text-white">
-              mcp
-              <span className="italic">X</span>
+            <span className="flex items-baseline gap-2 font-sans text-[17px] font-semibold leading-none tracking-[-0.04em] text-fd-foreground">
+              mcpX
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-fd-muted-foreground">
+                Docs
+              </span>
             </span>
-          </Link>
+          </span>
         ),
-        url: "/",
+        url: "/docs/welcome",
       }}
-      githubUrl="https://github.com/Rudra78996/mcpX"
+      sidebar={{
+        defaultOpenLevel: 1,
+        banner: (
+          <a
+            href="https://www.npmjs.com/package/@rpx_/mcpx"
+            target="_blank"
+            rel="noreferrer"
+            className="docs-version-card"
+          >
+            <span>Current release</span>
+            <strong>mcpX v1.2.1</strong>
+          </a>
+        ),
+      }}
     >
       {children}
     </DocsLayout>

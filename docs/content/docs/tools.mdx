@@ -1,83 +1,100 @@
 ---
 title: Tool reference
-description: Supported mcpX browser tools, inputs, outputs, and limitations.
+description: The browser tools exposed by mcpX, grouped by the job they perform.
 icon: Wrench
 ---
 
-## Tabs and history
+mcpX exposes focused tools rather than one unrestricted browser command. Most
+tools accept an explicit `tabId`; use `tabs-list` or `tab-current` to discover it.
 
-- `tabs-list` — list tabs across Chrome windows.
-- `tab-current` — get the active tab.
-- `tab-activate` — activate a tab and optionally focus its window.
-- `tab-navigate` — navigate an explicit tab to HTTP or HTTPS.
-- `open-tab` / `close-tab` — create and close explicit tabs.
-- `tab-back` / `tab-forward` — move through browser history.
+## Tabs and navigation
 
-Chrome-internal, extension, file, data, and view-source targets are restricted.
+| Tool | What it does |
+| --- | --- |
+| `tabs-list` | Lists tabs across Chrome windows. |
+| `tab-current` | Returns the active tab. |
+| `tab-activate` | Activates a tab and can focus its window. |
+| `open-tab` | Opens an HTTP or HTTPS URL in a new tab. |
+| `close-tab` | Closes an explicit tab. |
+| `tab-navigate` | Navigates an explicit tab to an HTTP or HTTPS URL. |
+| `tab-back` | Goes back in tab history. |
+| `tab-forward` | Goes forward in tab history. |
 
-## Page understanding
+Chrome-internal, extension, file, data, and view-source destinations are
+restricted.
 
-- `snapshot` — bounded semantic elements with roles, names, states, bounds,
-  context, and generation-scoped references.
-- `resolve-element` — resolve by `ref`, `testId`, CSS `selector`,
-  `role`/`name`, or visible `text`.
+## Read and locate page content
 
-Ambiguous locators require `nth` or a more specific locator. References expire
-after document generation changes.
+| Tool | What it does |
+| --- | --- |
+| `snapshot` | Returns a bounded semantic view of useful page elements, roles, names, states, bounds, context, and references. |
+| `resolve-element` | Resolves a target by `ref`, test ID, CSS selector, role and name, or visible text. |
 
-## Interaction and input
+References belong to the current document generation. Navigation invalidates
+them, so request a new snapshot after the page changes. If a locator matches
+more than once, provide `nth` or a more specific locator.
 
-- `tab-click` — one click.
-- `double-click` — two clicks and one double-click event.
-- `hover` — move over a rendered target.
-- `type-text` — replace, append, clear, or insert into editable controls.
-- `press-key` — safe page-level keyboard behavior.
-- `select-option` — select native option values and dispatch `input` plus
-  `change`.
+## Interact with elements
 
-Hidden, disabled, detached, obstructed, zero-sized, ambiguous, and missing
-targets return typed errors. Browser-owned shortcuts such as Ctrl+L are not
-synthetically invoked.
+| Tool | What it does |
+| --- | --- |
+| `tab-click` | Clicks one rendered target. |
+| `double-click` | Dispatches a two-click interaction and a double-click event. |
+| `hover` | Moves over a rendered target. |
+| `type-text` | Replaces, appends, clears, or inserts text in an editable control. |
+| `press-key` | Sends supported page-level keyboard behavior. |
+| `select-option` | Selects native option values and dispatches input and change events. |
 
-## Movement and synchronization
+Hidden, disabled, detached, obstructed, zero-sized, missing, or ambiguous
+targets return typed errors. Browser-owned shortcuts such as focusing Chrome&apos;s
+address bar are not synthetically invoked.
 
-- `tab-scroll` — window/container movement or target `into-view`.
-- `wait` — bounded time, element-state, or navigation waits.
+## Scroll and wait
 
-Waits support cancellation. Timeout and cancellation clean up the matching
-page-agent request.
+| Tool | What it does |
+| --- | --- |
+| `tab-scroll` | Scrolls the window or a container, or moves a target into view. |
+| `wait` | Waits for bounded time, navigation, or an element state. |
 
-## Images
+Waits support cancellation and clean up their page request after cancellation
+or timeout.
+
+## Screenshots
 
 `screenshot` captures an explicit tab as native MCP PNG or JPEG image content.
-It supports viewport/full-page mode, JPEG quality, pixel/byte limits, actual
+It supports viewport or full-page capture, JPEG quality, pixel and byte limits,
 encoded dimensions, and state-restoration metadata.
 
-## Console
+Screenshots use Chrome&apos;s debugger permission. Close DevTools or another
+debugger extension for the target tab if mcpX reports `DEBUGGER_UNAVAILABLE`.
 
-1. `console-start`
-2. reproduce behavior
-3. `console-logs`
-4. optionally `console-clear`
-5. `console-stop`
+## Console monitoring
 
-Captured sources are console API, browser log, runtime exception, and
-unhandled rejection. Filters include level, source, timestamp, text, and
-limit. Storage is bounded and reports evicted entries.
+Console collection is explicit and ordered:
 
-Only events emitted after `console-start` are available.
+1. Call `console-start` on the target tab.
+2. Reproduce the behavior.
+3. Read events with `console-logs`.
+4. Optionally call `console-clear`.
+5. Finish with `console-stop`.
 
-## Errors
+Only events emitted after `console-start` are available. Filters include level,
+source, timestamp, text, and result limit. The bounded store reports entries it
+had to evict.
 
-Tool failures include:
+## Error model
 
-- `tool` — method that failed;
-- `target` — sanitized tab/locator fields;
-- typed `code`;
-- `retryable`;
-- structured `details` when supplied by the extension.
+Tool failures identify the failed tool, a sanitized target, a typed `code`, and
+whether the request is retryable. Common codes include:
 
-Common codes include `INVALID_REQUEST`, `TAB_NOT_FOUND`, `RESTRICTED_PAGE`,
-`ELEMENT_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `ELEMENT_NOT_INTERACTABLE`,
-`UNSUPPORTED_OPERATION`, `IMAGE_TOO_LARGE`, `NAVIGATION_FAILED`, `TIMEOUT`,
-`DEBUGGER_UNAVAILABLE`, `DISCONNECTED`, and `CANCELLED`.
+| Code | Typical response |
+| --- | --- |
+| `TAB_NOT_FOUND` | Refresh the tab list and retry with a current ID. |
+| `RESTRICTED_PAGE` | Move to a normal HTTP or HTTPS page. |
+| `ELEMENT_NOT_FOUND` | Take a fresh snapshot or refine the locator. |
+| `AMBIGUOUS_ELEMENT` | Add `nth` or use a more specific locator. |
+| `ELEMENT_NOT_INTERACTABLE` | Check visibility, obstruction, or disabled state. |
+| `DEBUGGER_UNAVAILABLE` | Close DevTools or the competing debugger. |
+| `TIMEOUT` | Check the expected state and use a bounded retry. |
+| `DISCONNECTED` | Reconnect the extension and confirm the server is running. |
+| `CANCELLED` | The client cancelled the matching request. |
