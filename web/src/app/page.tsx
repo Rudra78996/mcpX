@@ -62,9 +62,8 @@ const progressiveBlurLayers = [
 function ProgressiveViewportBlur({ hidden }: { hidden: boolean }) {
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[180px] select-none transition-opacity duration-500 ${
-        hidden ? "opacity-0" : "opacity-100"
-      }`}
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[180px] select-none transition-opacity duration-500 ${hidden ? "opacity-0" : "opacity-100"
+        }`}
       aria-hidden="true"
     >
       {progressiveBlurLayers.map((layer) => {
@@ -526,7 +525,7 @@ export default function Home() {
               id="demo-video"
             >
               <video
-                src="/demo-2.mp4"
+                src="/demo.mp4"
                 autoPlay
                 loop
                 playsInline
